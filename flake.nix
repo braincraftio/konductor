@@ -17,53 +17,51 @@
   # ===========================================================================
   inputs = {
     # NixOS 25.11 - sync with src/lib/versions.nix nixos.channel
-    # GitHub API rate limits can cause 403 errors - use FlakeHub or configure access token
-    # See docs/GITHUB_AUTHENTICATION.md for token setup
-    # FlakeHub URL caching causes mismatch errors - use GitHub directly
+    # Offline builds use `nix flake archive` to hydrate the nix store,
+    # NOT path: inputs. See docs/developer_guide/qcow2/OCI.md for details.
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-25.11";
-    # nixos-unstable lags behind on omnictl (1.4.4 vs 1.4.6 in nixpkgs-unstable)
-    # nixpkgs-unstable branch tracks upstream nixpkgs master more closely
-    # nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
-    # nixpkgs.url = "https://flakehub.com/f/NixOS/nixpkgs/0.2511.*";
-    # nixpkgs-unstable.url = "https://flakehub.com/f/NixOS/nixpkgs/*";
-    # FlakeHub URL caching causes mismatch errors - use GitHub directly
-    flake-utils.url = "github:numtide/flake-utils";
-    # flake-utils.url = "https://flakehub.com/f/numtide/flake-utils/*";
 
-    # nix2container not available on FlakeHub - requires GitHub token for updates
+    flake-utils.url = "github:numtide/flake-utils";
+    flake-utils.inputs.systems.follows = "systems";
+
+    flake-parts.url = "github:hercules-ci/flake-parts";
+    flake-parts.inputs.nixpkgs-lib.follows = "nixpkgs";
+
+    nuschtosSearch.url = "github:NuschtOS/search";
+    nuschtosSearch.inputs.flake-utils.follows = "flake-utils";
+    nuschtosSearch.inputs.nixpkgs.follows = "nixpkgs";
+
+    ixx.url = "github:NuschtOS/ixx";
+    ixx.inputs.flake-utils.follows = "flake-utils";
+    ixx.inputs.nixpkgs.follows = "nixpkgs";
+
+    nixlib.url = "github:nix-community/nixpkgs.lib";
+
     nix2container = {
-      # url = "github:nlewo/nix2container";
       url = "git+https://github.com/nlewo/nix2container";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
     nixos-generators = {
-      # FlakeHub URL caching causes mismatch errors - use GitHub directly
       url = "github:nix-community/nixos-generators";
-      # url = "https://flakehub.com/f/nix-community/nixos-generators/*";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
     rust-overlay = {
-      # FlakeHub URL caching causes mismatch errors - use GitHub directly
       url = "github:oxalica/rust-overlay";
-      # url = "https://flakehub.com/f/oxalica/rust-overlay/*";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
     # Must match nixpkgs branch - sync with src/lib/versions.nix nixos.channel
-    # FIXME: ansible-language-server was removed from nixpkgs 25.11
-    # Upstream issue needed in nixvim to handle this gracefully
     nixvim = {
-      # url = "github:nix-community/nixvim/nixos-25.05";
-      # url = "https://flakehub.com/f/nix-community/nixvim/*";
-      # url = "https://flakehub.com/f/nix-community/nixvim/0.1.805";
       url = "github:nix-community/nixvim/nixos-25.11";
       inputs.nixpkgs.follows = "nixpkgs";
+      inputs.systems.follows = "systems";
+      inputs.flake-parts.follows = "flake-parts";
+      inputs.nuschtosSearch.follows = "nuschtosSearch";
     };
 
-    # Home Manager for declarative user home directory management
     # Must match nixpkgs branch - sync with src/lib/versions.nix nixos.channel
     home-manager = {
       url = "github:nix-community/home-manager/release-25.11";
@@ -71,7 +69,6 @@
     };
 
     # Catppuccin themes for k9s and other applications
-    # Provides theme files as packages via catppuccin.packages.${system}.sources.k9s
     catppuccin = {
       url = "github:catppuccin/nix";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -84,6 +81,8 @@
       url = "git+https://git.braincraft.io/BrainCraft/runner";
       flake = false;
     };
+
+    systems.url = "github:nix-systems/default";
   };
 
   nixConfig = {
