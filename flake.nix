@@ -43,10 +43,8 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    nixos-generators = {
-      url = "github:nix-community/nixos-generators";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
+    # nixos-generators removed - using native nixpkgs image building
+    # (nixos-generators deprecated in NixOS 25.05, mainlined to nixpkgs)
 
     rust-overlay = {
       url = "github:oxalica/rust-overlay";
@@ -141,16 +139,17 @@
         };
 
         # QCOW2 VM (Linux-only)
+        # Uses native nixpkgs image building (no nixos-generators)
         qcow2 = import ./src/qcow2 {
           inherit
             pkgs
+            nixpkgs
             inputs
             system
             versions
             programs
             ;
           inherit (nixpkgs) lib;
-          inherit (inputs) nixos-generators;
         };
 
       in
@@ -208,9 +207,8 @@
             inherit (nixpkgs) lib;
           };
           qcow2 = import ./src/qcow2 {
-            inherit pkgs inputs system versions programs;
+            inherit pkgs nixpkgs inputs system versions programs;
             inherit (nixpkgs) lib;
-            inherit (inputs) nixos-generators;
           };
         in
         nixpkgs.lib.nixosSystem {
