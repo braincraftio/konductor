@@ -124,6 +124,22 @@ impl Provenance {
     }
 }
 
+/// Which tool a rule source belongs to. Git applies its own sources
+/// (`.gitignore`, `info/exclude`, `core.excludesFile`) to untracked files
+/// only; the tool filters `.rgignore` and `.ignore` apply to every path.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Origin {
+    Git,
+    Tool,
+}
+
+pub(crate) fn origin(source: &Path) -> Origin {
+    match source.file_name().and_then(std::ffi::OsStr::to_str) {
+        Some(".rgignore" | ".ignore") => Origin::Tool,
+        _ => Origin::Git,
+    }
+}
+
 /// Relative paths may ascend outside the listed root to identify parent rules.
 pub(crate) fn relative(path: &Path, root: &Path) -> PathBuf {
     let path_parts: Vec<_> = path.components().collect();

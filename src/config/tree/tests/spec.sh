@@ -287,6 +287,40 @@ check "config: rules inside the root that match nothing are reported" has "${OUT
 check "config: out-of-scope rules are counted" has "${OUT_U}" '1 pattern outside this root'
 
 # ---------------------------------------------------------------------------
+# Tracked paths: Git ignore sources (.gitignore, info/exclude,
+# core.excludesFile) select untracked files only (gitignore(5): "Files already
+# tracked by Git are not affected"), so tracked matches are listed. Tool
+# filters (.rgignore, .ignore) hide tracked and untracked paths alike.
+# ---------------------------------------------------------------------------
+T="${FIX}/tracked"
+mkdir -p "${T}/vendor"
+printf '*.lock\nvendor/\n.secret\n' > "${T}/.gitignore"
+printf '*.tool\n' > "${T}/.ignore"
+printf 'kept\n' > "${T}/kept.lock"
+printf 'junk\n' > "${T}/junk.lock"
+printf 'keep\n' > "${T}/vendor/keep.txt"
+printf 'drop\n' > "${T}/vendor/drop.txt"
+printf 'tool\n' > "${T}/hidden.tool"
+printf 'secret\n' > "${T}/.secret"
+printf 'excluded\n' > "${T}/excluded.ex"
+git -C "${T}" init -q
+printf '*.ex\n' >> "${T}/.git/info/exclude"
+git -C "${T}" add .gitignore .ignore
+git -C "${T}" add -f kept.lock vendor/keep.txt hidden.tool .secret excluded.ex
+git -C "${T}" -c user.name=t -c user.email=t@t commit -qm tracked
+OUT_T="$(cd "${T}" && "${TREE}" 2>&1)"
+OUT_TA="$(cd "${T}" && "${TREE}" -a 2>&1)"
+check "tracked: .gitignore match is listed" grep -Eq '── kept\.lock$' <<< "${OUT_T}"
+check "tracked: untracked .gitignore match stays hidden" has "${OUT_T}" '.gitignore: *.lock  junk.lock'
+check "tracked: info/exclude match is listed" grep -Eq '── excluded\.ex$' <<< "${OUT_T}"
+check "tracked: ignored directory lists tracked descendants only" bash -c 'grep -q "── vendor/" <<<"$1" && grep -q "── keep.txt" <<<"$1" && ! grep -q "── drop.txt" <<<"$1"' _ "${OUT_T}"
+check "tracked: untracked descendant credits the directory rule" has "${OUT_T}" '.gitignore: vendor/  vendor/drop.txt'
+check "tracked: tool filters hide tracked files" has "${OUT_T}" '.ignore: *.tool  hidden.tool'
+check "tracked: dotfile presentation still applies" grep -Eq '^hidden +dotfile .*\.secret' <<< "${OUT_T}"
+check "tracked: -a lists the tracked dotfile" grep -Eq '── \.secret$' <<< "${OUT_TA}"
+check "tracked: listed files are visible plus tracked git-ignored files" bash -c '[[ "$( (cd "$1" && "$2" -J) | jq -r ".. | objects | select(.type == \"file\") | .path" | LC_ALL=C sort | tr "\n" ,)" == "excluded.ex,kept.lock,vendor/keep.txt," ]]' _ "${T}" "${TREE}"
+
+# ---------------------------------------------------------------------------
 echo
 if ((${#FAILURES[@]})); then
     echo "${#FAILURES[@]} failed:"

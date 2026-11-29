@@ -2,7 +2,10 @@
 //!
 //! Visibility, in order: the base rules (ripgrep's: `.gitignore`, `.ignore`,
 //! `.rgignore`, git excludes; on unless `.tree.toml` `gitignore = false` or
-//! `--no-ignore`), dotfiles (hidden unless `-a` or `dotfiles = true`), then
+//! `--no-ignore`), except that a Git source (`.gitignore`, `info/exclude`,
+//! `core.excludesFile`) never hides a path in the index, as in Git itself;
+//! the tool filters `.rgignore` and `.ignore` hide tracked paths too. Then
+//! dotfiles (hidden unless `-a` or `dotfiles = true`), then
 //! the `.tree.toml` `ignore` list, which hides (`node_modules/`) and re-shows
 //! (`!target/`) paths in gitignore syntax. `-I` and `-P` apply last. Every
 //! entry on disk that is not listed is accounted for in the report.
@@ -36,8 +39,8 @@ use crate::args::{
     Sizes, Sort,
 };
 use crate::config::{Config, EntryKind, Presentation, Visibility};
-use crate::git::{self, GitStatus};
-use crate::provenance::{self, Omission, Provenance};
+use crate::git::{self, GitStatus, Tracked};
+use crate::provenance::{self, Omission, Origin, Provenance};
 
 /// Files larger than this are listed with their size; their lines are not counted.
 pub(crate) const COUNT_LIMIT: u64 = 64 * 1024 * 1024;
@@ -522,9 +525,28 @@ struct Builder<'a> {
     abs: PathBuf,
     config: Option<Config>,
     status: Option<GitStatus>,
+    /// Index entries; `None` outside a work tree or with base rules off.
+    tracked: Option<Tracked>,
     exclude: GlobSet,
     include: Option<GlobSet>,
     report: &'a mut Report,
+}
+
+/// Footer label for an omitted boundary path: directories end in `/`.
+fn boundary_label(rel: &Path, file_type: FileType) -> PathBuf {
+    let mut label = rel.as_os_str().to_os_string();
+    if file_type.is_dir() {
+        label.push("/");
+    }
+    PathBuf::from(label)
+}
+
+/// The ignore rule that explains an omitted entry, as the footer shows it.
+#[derive(Debug, Clone)]
+struct Rule {
+    source: String,
+    pattern: String,
+    origin: Origin,
 }
 
 fn globs(patterns: &[String], flag: &str) -> Result<GlobSet> {
@@ -565,6 +587,16 @@ pub(crate) fn build(root: &OsStr, opts: &Options) -> Result<Listing> {
         },
         _ => None,
     };
+    let tracked = match (resolved.rules, top.as_deref()) {
+        (IgnoreRules::Honor, Some(_)) => match Tracked::load(&abs) {
+            Ok(tracked) => Some(tracked),
+            Err(error) => {
+                report.unreadable.push(format!("{error:#}"));
+                None
+            }
+        },
+        _ => None,
+    };
     report.level = resolved.level;
     report.inventory_mode = resolved.inventory;
     report.budget = resolved.budget;
@@ -580,6 +612,7 @@ pub(crate) fn build(root: &OsStr, opts: &Options) -> Result<Listing> {
         abs,
         config,
         status,
+        tracked,
         exclude: globs(&opts.exclude, "-I")?,
         include: if opts.include.is_empty() {
             None
@@ -737,6 +770,19 @@ impl Builder<'_> {
             }
         }
         self.account_hidden(walked, &rel, &present, &mut children);
+        self.assemble_dir(rel, name, meta, children, omissions_start)
+    }
+
+    /// The directory node over already-built `children`; omissions recorded
+    /// since `omissions_start` supply its `[hidden: N]` count.
+    fn assemble_dir(
+        &mut self,
+        rel: PathBuf,
+        name: String,
+        meta: Option<&Metadata>,
+        mut children: Vec<Node>,
+        omissions_start: usize,
+    ) -> Node {
         self.sort(&mut children);
         let mut changes: BTreeSet<String> = BTreeSet::new();
         for child in &children {
@@ -782,10 +828,17 @@ impl Builder<'_> {
     }
 
     fn child_node(&mut self, walked: &mut Walked, raw: &Raw) -> Option<Node> {
-        let name = raw.name.to_string_lossy().into_owned();
         if raw.file_type.is_dir() {
+            let name = raw.name.to_string_lossy().into_owned();
             return Some(self.dir_node(walked, raw.rel.clone(), name, raw.meta.as_ref()));
         }
+        self.leaf_node(raw)
+    }
+
+    /// A file, symlink, or other non-directory entry; `None` when `-P`
+    /// deselects a regular file (recorded as a `pattern` omission).
+    fn leaf_node(&mut self, raw: &Raw) -> Option<Node> {
+        let name = raw.name.to_string_lossy().into_owned();
         if raw.file_type.is_file()
             && let Some(include) = &self.include
             && !include.is_match(&raw.name)
@@ -859,11 +912,7 @@ impl Builder<'_> {
         for (name, file_type) in self.missing_entries(rel, present) {
             let child_rel = rel.join(&name);
             let is_dir = file_type.is_dir();
-            let mut label = child_rel.clone().into_os_string();
-            if is_dir {
-                label.push("/");
-            }
-            let label = PathBuf::from(label);
+            let label = boundary_label(&child_rel, file_type);
             if let Some(Filtered::Cut(cut)) = walked.filtered.get(&child_rel) {
                 children.push(self.cut_node(child_rel, &name, *cut));
                 continue;
@@ -878,15 +927,7 @@ impl Builder<'_> {
                 continue;
             }
             if walked.filtered.get(&child_rel) == Some(&Filtered::ConfigHidden) {
-                if let Some(config) = &self.config {
-                    let source = provenance::relative(&config.path, &self.abs)
-                        .display()
-                        .to_string();
-                    let pattern = config
-                        .rule(&self.abs.join(&child_rel), EntryKind::of(Some(file_type)))
-                        .unwrap_or_default();
-                    self.omit(label.clone(), "config", source, pattern);
-                }
+                self.omit_config(label, &child_rel, file_type);
                 continue;
             }
             if name == ".git" {
@@ -904,10 +945,7 @@ impl Builder<'_> {
                 c.visibility(&self.abs.join(&child_rel), EntryKind::of(Some(file_type)))
             }) == Some(Visibility::Shown);
             if shown {
-                self.report.shown.push(label.to_string_lossy().into_owned());
-                let mut node = self.shown_node(child_rel, &name, file_type);
-                node.reshown = true;
-                children.push(node);
+                children.push(self.reshown_node(&label, child_rel, &name, file_type));
             } else if walked.base_rules
                 && let Some((source, pattern)) = match self
                     .provenance
@@ -926,14 +964,14 @@ impl Builder<'_> {
                     }
                 }
             {
-                self.omit(
-                    label.clone(),
-                    "ignore",
-                    provenance::relative(&source, &self.abs)
-                        .display()
-                        .to_string(),
-                    pattern,
-                );
+                let rule = self.rule(&source, pattern);
+                let raw = Raw {
+                    rel: child_rel,
+                    name,
+                    file_type,
+                    meta: None,
+                };
+                children.extend(self.ruled_entry(raw, label, rule));
             } else if name.as_bytes().first() == Some(&b'.')
                 && self.resolved.dotfiles == Dotfiles::Hidden
             {
@@ -969,6 +1007,138 @@ impl Builder<'_> {
         let mut node = placeholder(rel, &name.to_string_lossy(), cut);
         node.note = presentation.note;
         node
+    }
+
+    /// Footer form of an ignore rule from `source`.
+    fn rule(&self, source: &Path, pattern: String) -> Rule {
+        Rule {
+            origin: provenance::origin(source),
+            source: provenance::relative(source, &self.abs)
+                .display()
+                .to_string(),
+            pattern,
+        }
+    }
+
+    /// Records an entry the `.tree.toml` `ignore` list hides.
+    fn omit_config(&mut self, label: PathBuf, rel: &Path, file_type: FileType) {
+        if let Some(config) = &self.config {
+            let source = provenance::relative(&config.path, &self.abs)
+                .display()
+                .to_string();
+            let pattern = config
+                .rule(&self.abs.join(rel), EntryKind::of(Some(file_type)))
+                .unwrap_or_default();
+            self.omit(label, "config", source, pattern);
+        }
+    }
+
+    /// An entry the `.tree.toml` `ignore` list re-shows (`!path`).
+    fn reshown_node(
+        &mut self,
+        label: &Path,
+        rel: PathBuf,
+        name: &OsStr,
+        file_type: FileType,
+    ) -> Node {
+        self.report.shown.push(label.to_string_lossy().into_owned());
+        let mut node = self.shown_node(rel, name, file_type);
+        node.reshown = true;
+        node
+    }
+
+    /// An entry an ignore rule explains. A Git rule never hides a tracked
+    /// path, so tracked files are listed and directories holding them expand
+    /// to their tracked descendants; dotfile presentation still applies. Every
+    /// other entry is omitted under `rule`.
+    fn ruled_entry(&mut self, mut raw: Raw, label: PathBuf, rule: Rule) -> Option<Node> {
+        let tracked = rule.origin == Origin::Git
+            && self
+                .tracked
+                .as_ref()
+                .is_some_and(|t| t.holds(&raw.rel, raw.file_type));
+        if !tracked {
+            self.omit(label, "ignore", rule.source, rule.pattern);
+            return None;
+        }
+        if raw.name.as_bytes().first() == Some(&b'.') && self.resolved.dotfiles == Dotfiles::Hidden
+        {
+            self.omit(label, "dotfile", "tree default".to_owned(), ".*".to_owned());
+            return None;
+        }
+        if raw.file_type.is_dir() {
+            return Some(self.tracked_dir(raw.rel, &raw.name, &rule));
+        }
+        raw.meta = fs::symlink_metadata(self.abs.join(&raw.rel)).ok();
+        self.leaf_node(&raw)
+    }
+
+    /// A directory a Git rule hides that holds tracked paths. Each entry is
+    /// judged by the rule that explains it, or by `inherited`, the
+    /// directory's own rule, as Git applies it to everything below.
+    fn tracked_dir(&mut self, rel: PathBuf, name: &OsStr, inherited: &Rule) -> Node {
+        let omissions_start = self.report.omissions.len();
+        let mut children = Vec::new();
+        for (child, file_type) in self.missing_entries(&rel, &HashSet::new()) {
+            let child_rel = rel.join(&child);
+            let label = boundary_label(&child_rel, file_type);
+            let kind = EntryKind::of(Some(file_type));
+            let abs = self.abs.join(&child_rel);
+            if child == ".git" {
+                self.report.nested_repos.push(rel.clone());
+                self.omit(label, "metadata", "tree".to_owned(), ".git".to_owned());
+                continue;
+            }
+            if self.exclude.is_match(&child) {
+                self.omit(
+                    label,
+                    "excluded",
+                    "-I".to_owned(),
+                    self.opts.exclude.join("|"),
+                );
+                continue;
+            }
+            match self.config.as_ref().and_then(|c| c.visibility(&abs, kind)) {
+                Some(Visibility::Hidden) => {
+                    self.omit_config(label, &child_rel, file_type);
+                    continue;
+                }
+                Some(Visibility::Shown) => {
+                    children.push(self.reshown_node(&label, child_rel, &child, file_type));
+                    continue;
+                }
+                None => {}
+            }
+            let rule = match self.provenance.explain(&abs, file_type) {
+                Ok(Some((source, pattern))) => self.rule(&source, pattern),
+                Ok(None) => inherited.clone(),
+                Err(error) => {
+                    self.report.unreadable.push(format!("{error:#}"));
+                    self.omit(
+                        label,
+                        "disagreement",
+                        "walker/explainer".to_owned(),
+                        "explanation failed; see errors".to_owned(),
+                    );
+                    continue;
+                }
+            };
+            let raw = Raw {
+                rel: child_rel,
+                name: child,
+                file_type,
+                meta: None,
+            };
+            children.extend(self.ruled_entry(raw, label, rule));
+        }
+        let meta = fs::symlink_metadata(self.abs.join(&rel)).ok();
+        self.assemble_dir(
+            rel,
+            name.to_string_lossy().into_owned(),
+            meta.as_ref(),
+            children,
+            omissions_start,
+        )
     }
 
     fn missing_entries(

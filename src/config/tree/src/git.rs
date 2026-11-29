@@ -4,8 +4,9 @@
 //! environment variable (`GIT_DIR`, `core.excludesFile`, ...) in effect.
 
 use anyhow::{Context, Result, bail};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::ffi::OsStr;
+use std::fs::FileType;
 use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -95,5 +96,53 @@ impl GitStatus {
 
     pub(crate) fn codes(&self, rel: &Path) -> &[String] {
         self.codes.get(rel).map_or(&[], Vec::as_slice)
+    }
+}
+
+/// Index entries below the listing root (`git ls-files -z`), relative to it.
+/// Git's ignore sources select untracked files only, so these paths stay
+/// listed when one of those sources matches them.
+#[derive(Debug, Default)]
+pub(crate) struct Tracked {
+    files: HashSet<PathBuf>,
+    /// Every directory below the root that holds a tracked path.
+    dirs: HashSet<PathBuf>,
+}
+
+impl Tracked {
+    pub(crate) fn load(root: &Path) -> Result<Self> {
+        let out = Command::new(git())
+            .arg("-C")
+            .arg(root)
+            .args(["ls-files", "-z", "--", "."])
+            .output()
+            .context("executing git ls-files")?;
+        if !out.status.success() {
+            bail!(
+                "git ls-files {}: {}",
+                out.status,
+                String::from_utf8_lossy(&out.stderr).trim()
+            );
+        }
+        let mut tracked = Self::default();
+        for record in out.stdout.split(|&b| b == 0).filter(|r| !r.is_empty()) {
+            let path = PathBuf::from(OsStr::from_bytes(record));
+            for dir in path.ancestors().skip(1) {
+                if dir.as_os_str().is_empty() || !tracked.dirs.insert(dir.to_path_buf()) {
+                    break;
+                }
+            }
+            tracked.files.insert(path);
+        }
+        Ok(tracked)
+    }
+
+    /// Whether `rel` is a tracked file, or a directory holding one.
+    pub(crate) fn holds(&self, rel: &Path, file_type: FileType) -> bool {
+        if file_type.is_dir() {
+            self.dirs.contains(rel)
+        } else {
+            self.files.contains(rel)
+        }
     }
 }

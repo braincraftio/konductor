@@ -99,9 +99,18 @@ color explicitly.
 ## Visibility and provenance
 
 Base visibility uses ripgrep's ignore machinery: `.rgignore`, `.ignore`, `.gitignore`, repository
-excludes, and global Git ignores. Parent ignore files can affect the view. For example, a parent
-`.rgignore` containing `*.qcow2` can hide a tracked `Dockerfile.qcow2` that Git explicitly
-whitelists.
+excludes, and global Git ignores. Parent ignore files can affect the view.
+
+Git's own sources (`.gitignore`, `info/exclude`, `core.excludesFile`) select untracked files only,
+as in Git (gitignore(5): "Files already tracked by Git are not affected"), and as `eza --git-ignore`
+applies them. A tracked path they match is listed; a directory they hide that holds tracked paths
+lists those paths, and its other entries are omitted under the rule that explains them, or the
+directory's own. The tool filters `.rgignore` and `.ignore` hide tracked and untracked paths alike,
+as in ripgrep and fd. For example, a parent `.rgignore` containing `*.qcow2` hides a tracked
+`Dockerfile.qcow2` that a `.gitignore` whitelists; a tracked file matched only by `.gitignore` is
+listed. The tracked set is the listing root's index (`git ls-files`); it is not read with
+`--no-ignore` or `gitignore = false`, which list every path. Dotfile presentation, the `.tree.toml`
+`ignore` list, `-I`, and `-P` apply to tracked paths as to any other.
 
 The footer groups omitted boundary paths by category, source, and pattern. A hidden directory
 represents its subtree; its descendants are not individually enumerated. Counts describe omitted
