@@ -461,6 +461,7 @@ nopasswd
 noreport
 noselect
 nosplit
+NOSYSBASHRC
 NOSYSTEM
 nptl
 nslookup
@@ -697,6 +698,7 @@ unfindable
 unkeyed
 unnamedplus
 unreviewed
+unsandboxed
 unscanned
 unvalidated
 updatetime
