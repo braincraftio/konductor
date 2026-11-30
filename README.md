@@ -708,13 +708,12 @@ nixpkgs.overlays = [ konductor.overlays.default ];
 
 The konductor overlay provides:
 
-- atuin pinned ahead of nixpkgs to prevent SQLite migration skew across consumers. Built with
-  rust-overlay toolchain because nixos-26.05 rustc (1.95.0) is behind atuin's MSRV (1.96.1).
+- atuin pinned ahead of the locked nixpkgs to prevent SQLite migration skew across consumers: the
+  nixpkgs derivation with version, source and cargo hash overridden, so it substitutes from
+  cache.nixos.org where Hydra built it
 - k0s and k0sctl pinned ahead of both nixpkgs channels
 - ttyd with embedded Nerd Fonts for web terminal
 - code-server pre-built binary
-- direnv CGO fix for Darwin
-- lld linker fix for ld64 SIGTRAP on macOS 26
 - unstable package namespace (`pkgs.unstable.*`)
 
 Overlays apply in list order. The konductor overlay references `prev.rust-bin` from rust-overlay. If
@@ -984,7 +983,7 @@ graph TD
 ```text
 src/lib/versions.nix (SSOT: language versions, NixOS channel, atuin version)
     ↓
-src/overlays/ (atuin, k0s, ttyd, code-server, vim-plugins, lld, direnv CGO)
+src/overlays/ (atuin, k0s, ttyd, code-server, vim-plugins, unstable)
     ↓
 src/config/ (hermetic tool configs, consumes src/harness/)
     ↓

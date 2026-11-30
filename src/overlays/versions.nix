@@ -16,12 +16,6 @@ let
 in
 
 final: prev: {
-  # pipx test suite has formatting assertion failures on nixos-26.05
-  # (PEP 440 spacing change: "pkg@ url" vs "pkg @ url"). Disable tests.
-  pipx = prev.pipx.overridePythonAttrs (_old: {
-    doCheck = false;
-  });
-
   # Konductor namespace for version-locked packages
   konductor = {
     # Python with pinned version
