@@ -421,8 +421,7 @@
               ${lib.getExe syncVersions.run} --check --root ${./.}
               touch $out
             '';
-            # Repository .editorconfig equals the shfmt settings rendered by
-            # src/config/formatters/shfmt.nix (flags are the enforced source).
+            # Keep repository formatting aligned with the packaged shfmt defaults.
             editorconfig =
               let
                 expected = pkgs.writeText "editorconfig" (
@@ -436,6 +435,16 @@
                 fi
                 touch $out
               '';
+            shfmt =
+              pkgs.runCommand "check-shfmt"
+                {
+                  nativeBuildInputs = [ pkgs.bash ];
+                }
+                ''
+                  ${lib.getExe pkgs.python3} ${./src/config/formatters/shfmt_test.py} \
+                    ${lib.getExe konductorConfig.formatters.shfmt.package}
+                  touch $out
+                '';
             # Every extensionless script shfmt detects (shebang) is formatted by
             # treefmt, which matches paths, not shebangs.
             shell-discovery =
@@ -561,6 +570,7 @@
           trzsz = sb.pkgs.callPackage ./src/packages/trzsz.nix { };
           prettier-plugin-astro = sb.konductorConfig.formatters.prettier.astroPlugin;
           treefmt = sb.konductorConfig.formatters.treefmt.package;
+          shfmt = sb.konductorConfig.formatters.shfmt.package;
           tree = sb.konductorConfig.tree.package;
           rust-toolchain = sb.packages.languages.rustToolchain;
           harness-skills = sb.konductorConfig.harness.skill.directory;
