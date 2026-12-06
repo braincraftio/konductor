@@ -47,12 +47,12 @@ runs:
   using: composite
   steps:
     - name: Install Determinate Nix
-      uses: DeterminateSystems/determinate-nix-action@e847f25223456b3058e12f7fc9d777b6a6f25060 # v3.23.2
+      uses: DeterminateSystems/determinate-nix-action@dc616ff0f765e3d16f5719801515cdfbddd37cd2 # v3.24.4
 
     # GitHub's Nix-store cache is disabled: the closure exceeds its quota.
     - name: Configure FlakeHub Cache
       if: inputs.use-flakehub == 'true'
-      uses: DeterminateSystems/flakehub-cache-action@1e32af7023570b86600346bf88feacc99b18ceca # v3.23.2
+      uses: DeterminateSystems/flakehub-cache-action@c06e3f8bbeba5b1490ec55614d991c4940c95aee # v3.24.4
       with:
         use-gha-cache: "false"
 
@@ -71,7 +71,7 @@ runs:
         fi
 
     - name: Configure Cachix
-      uses: cachix/cachix-action@38b082610b782e7e93e209c35fd730d399dee866 # v17
+      uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18.0.0
       with:
         name: ${{ inputs.cachix-name }}
         authToken: ${{ inputs.cachix-auth-token }}
