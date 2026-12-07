@@ -6,7 +6,7 @@
 #
 # Consumers:
 #   src/programs/ttyd/default.nix   — xterm.js ITheme (via .xterm)
-#   src/programs/tmux/default.nix   — F12 nested-toggle status colors
+#   src/programs/tuios/default.nix  — focused/unfocused pane border colors
 #   src/overlays/ttyd.nix           — overlay.ts toast colors (via .ui)
 #   src/qcow2/default.nix           — vscode default settings reference
 #

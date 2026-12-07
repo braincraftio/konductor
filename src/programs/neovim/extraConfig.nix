@@ -10,6 +10,18 @@ _:
   '';
 
   extraConfigLua = ''
+    -- Ctrl-hjkl: Neovim splits first, then the adjacent tuios pane.
+    -- Must precede opencode.navigation, which rebinds these keys when
+    -- Neovim runs in an OpenCode terminal.
+    require("tuios-nvim-navigator").setup({
+      keymaps = { left = "<C-h>", down = "<C-j>", up = "<C-k>", right = "<C-l>" },
+      modes = { "n", "t" },
+    })
+    -- Ctrl-\: previous Neovim window. The tuios hand-off has no
+    -- previous-pane direction.
+    vim.keymap.set({ "n", "t" }, "<C-\\>", "<cmd>wincmd p<CR>",
+      { silent = true, desc = "Go to previous window" })
+
     require("opencode.navigation").setup()
 
     -- Debug helpers

@@ -58,7 +58,7 @@ let
         custom_highlights.__raw = ''
           function(colors)
             return {
-              -- BRAND - Mauve header (matches tmux accent)
+              -- BRAND - Mauve header (matches tuios focused border)
               SnacksDashboardHeader = { fg = colors.mauve },
 
               -- ICONS - Sapphire (blue, distinct from titles)

@@ -127,6 +127,7 @@ distros
 dnat
 dnssec
 dnsutils
+dockbar
 dockerfiles
 dockerls
 docstrings
@@ -203,6 +204,7 @@ fsyncs
 fulcio
 fulltext
 fusermount
+Gaurav
 gcroots
 gecos
 genisoimage
@@ -231,6 +233,7 @@ golangci
 gomod
 gopls
 goreleaser
+Gosain
 gosu
 gosum
 gotmpl
@@ -591,6 +594,7 @@ serverscom
 sessionoptions
 setw
 sgdisk
+shellinteg
 shescape
 shfmt
 shiftround
@@ -672,7 +676,6 @@ timonwong
 tlnp
 tmpfiles
 tmux
-tmuxp
 tofile
 toggleterm
 topdelete
@@ -684,6 +687,7 @@ trzsz
 tssh
 ttyd
 ttyname
+tuios
 tunables
 tungstenite
 tunl
@@ -705,6 +709,8 @@ updatetime
 upsell
 upstreamability
 upstreamable
+urandom
+userconfig
 usernamehw
 usrbinkat
 utftex

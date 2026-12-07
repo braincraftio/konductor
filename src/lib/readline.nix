@@ -1,6 +1,6 @@
 # k9/src/lib/readline.nix
 # SSOT for readline/inputrc configuration
-# Used by: src/programs/tmux/default.nix, src/config/shell/bash.nix
+# Used by: src/config/shell/bash.nix
 #
 # This eliminates duplicate inputrc definitions across the codebase.
 # All consumers import this module to ensure consistent readline behavior.

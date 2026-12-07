@@ -15,7 +15,7 @@
 #   ttyd-konductor -w /home/user         # Custom working directory
 #   ttyd-konductor -m 5                  # Max 5 concurrent clients
 #   ttyd-konductor -b /terminal          # Base path for reverse proxy
-#   ttyd-konductor -- tmux new -A -s dev # Custom command (use -- to separate)
+#   ttyd-konductor -- tuios attach k9 -c # Custom command (use -- to separate)
 #
 # Konductor defaults (can be overridden):
 #   --writable           Enable input (ttyd is readonly by default)
@@ -48,7 +48,7 @@ let
   # CATPPUCCIN FRAPPÉ THEME (xterm.js ITheme)
   # ===========================================================================
   # SSOT: src/lib/theme.nix — do not add hex literals here.
-  # Matches: tmux, neovim, opencode configs in this repo
+  # Matches: tuios, neovim, opencode configs in this repo
 
   konductorTheme = import ../../lib/theme.nix;
   catppuccinFrappe = konductorTheme.xterm;

@@ -185,7 +185,7 @@ The containerDisk contains a NixOS-based development workstation with:
 - **Docker** and **libvirt** for container/VM workloads
 - **Nix** package manager with flakes enabled
 - **QEMU Guest Agent** for SSH key injection
-- **Development tools**: git, tmux, starship, etc.
+- **Development tools**: git, tuios, starship, etc.
 
 Base image: `docker.io/containercraft/konductor:qcow2`
 

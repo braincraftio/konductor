@@ -47,7 +47,7 @@ let
       ├── go        base + Go ${langs.go.version} + gopls + delve
       ├── node      base + Node ${langs.node.version} + pnpm + biome
       ├── rust      base + Rust ${langs.rust.version} + cargo + clippy
-      ├── dev       base + neovim + tmux + IDE tools
+      ├── dev       base + neovim + tuios + IDE tools
       ├── full      all languages + dev
       ├── konductor full + docker + qemu + libvirt, x86_64-linux
       └── frontend  konductor + Playwright + Tauri, x86_64-linux

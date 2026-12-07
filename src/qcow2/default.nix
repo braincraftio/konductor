@@ -6,7 +6,7 @@
 #
 # Includes:
 #   - All languages (Python, Go, Node, Rust)
-#   - IDE tools (Neovim, tmux)
+#   - IDE tools (Neovim, tuios)
 #   - Self-hosting tools (Docker, QEMU, libvirt)
 #   - Linters, formatters, AI tools
 #
@@ -321,23 +321,23 @@ let
   # =====================================================================
   # Runs as the ttyd child, once per browser connection. Wraps the session
   # in a LOGIN shell so the profile.d chain (skel provisioning, linger,
-  # konductor-env.sh, ssh-agent hook) runs before tmux attach — plain
-  # `bash` here previously skipped all of it.
+  # konductor-env.sh, ssh-agent hook) runs before tuios attach.
   #
-  # The tmux SERVER lives in the per-user konductor-tmux.service (user
-  # manager cgroup) — browser tab close / ttyd restart kills only the
-  # attaching client. has-session||new-session makes attach self-healing
-  # if that unit isn't running.
+  # The tuios DAEMON lives in the per-user konductor-tuios.service (user
+  # manager cgroup) — browser tab close / ttyd restart ends only the
+  # attaching client. `attach -c` starts the daemon and creates session k9
+  # when either is missing, so the attach path is self-healing.
   #
   # KONDUCTOR_SESSION_MODE (services.toml [ttyd].session_mode, via
   # EnvironmentFile → ttyd → this child):
-  #   grouped — per-device grouped session over shared windows: each device
-  #             gets independent window focus; destroy-unattached prunes
-  #             the grouped view on disconnect (base session untouched)
-  #   shared  — all devices mirror one attach of session k9
-  #   none    — plain login shell (pre-durability behavior)
+  #   shared — every device attaches session k9. Layout, focus and the
+  #            visible workspace belong to the session; input mode is per
+  #            client. Sizing follows [daemon] window_size = "latest".
+  #   none   — plain login shell (no durable session)
+  # tuios has no grouped-session equivalent (per-device window focus over
+  # shared panes), so "grouped" is rejected rather than silently mapped.
   konductorWebSession = pkgs.writeShellScript "konductor-web-session" ''
-    MODE="''${KONDUCTOR_SESSION_MODE:-grouped}"
+    MODE="''${KONDUCTOR_SESSION_MODE:-shared}"
     BASH_BIN=${pkgs.bashInteractive}/bin/bash
 
     case "$MODE" in
@@ -345,19 +345,10 @@ let
         exec "$BASH_BIN" -l
         ;;
       shared)
-        exec "$BASH_BIN" -lc '
-          TMUX_BIN=/run/current-system/sw/bin/tmux
-          "$TMUX_BIN" has-session -t k9 2>/dev/null || "$TMUX_BIN" new-session -d -s k9
-          exec "$TMUX_BIN" attach-session -t k9'
-        ;;
-      grouped)
-        exec "$BASH_BIN" -lc '
-          TMUX_BIN=/run/current-system/sw/bin/tmux
-          "$TMUX_BIN" has-session -t k9 2>/dev/null || "$TMUX_BIN" new-session -d -s k9
-          exec "$TMUX_BIN" new-session -t k9 \; set-option destroy-unattached on'
+        exec "$BASH_BIN" -lc 'exec /run/current-system/sw/bin/tuios attach k9 -c'
         ;;
       *)
-        echo "konductor-web-session: invalid KONDUCTOR_SESSION_MODE='$MODE' (valid: grouped, shared, none)" >&2
+        echo "konductor-web-session: invalid KONDUCTOR_SESSION_MODE='$MODE' (valid: shared, none)" >&2
         exit 64
         ;;
     esac
@@ -1434,8 +1425,8 @@ let
             # Neovim configuration
             ${programs.neovim.shellHook}
 
-            # Tmux configuration
-            ${programs.tmux.shellHook}
+            # tuios configuration
+            ${programs.tuios.shellHook}
 
             # Starship prompt (initialize here for first login, also in .bashrc for subshells)
             # Skip on non-interactive or dumb terminals
@@ -1487,9 +1478,9 @@ let
           ++ devshellPackages.goPackages
           ++ devshellPackages.nodejsPackages
           ++ devshellPackages.rustPackages
-          # IDE tools (neovim + tmux from programs)
+          # IDE tools (neovim + tuios from programs)
           ++ programs.neovim.packages
-          ++ programs.tmux.packages
+          ++ programs.tuios.packages
           ++ devshellPackages.idePackages
           # Web terminal (ttyd with Catppuccin theme)
           ++ programs.ttyd.packages
@@ -1559,8 +1550,8 @@ let
             # Konductor
             KONDUCTOR_SHELL = "konductor";
           }
-          # Tmux configuration paths (for config reload and help)
-          // programs.tmux.env
+          # tuios configuration path
+          // programs.tuios.env
           # Konductor self-hosting env (OVMF_CODE, OVMF_VARS, etc.)
           // (konductor.env pkgs)
         );
@@ -1605,36 +1596,34 @@ let
           };
           services = {
             # =================================================================
-            # Durable tmux server (multi-device roaming web sessions)
+            # Durable tuios daemon (multi-device roaming web sessions)
             # =================================================================
-            # Owns the tmux server in the USER MANAGER's cgroup, decoupled from
-            # konductor-ttyd@<user>.service. Today the tmux server is spawned
-            # inside the ttyd service cgroup, so tab close / service stop /
-            # gateway blips kill the server and every process in it. With this
-            # unit, those events kill only the attaching client.
-            # Linger (built-in users via NixOS config, cloud-init users via
-            # profile.d) starts this at boot with no login required.
-            # Session "k9" matches the wrapped tmux default (src/programs/tmux).
-            # Resilience note: web attaches also has-session||new-session, so
-            # this unit is pre-creation + lifecycle ownership, not a SPOF.
-            konductor-tmux = {
+            # Owns the tuios daemon, and so every pane's PTY, in the USER
+            # MANAGER's cgroup, decoupled from konductor-ttyd@<user>.service:
+            # tab close / service stop / gateway blips end only the attaching
+            # client. Linger (built-in users via NixOS config, cloud-init
+            # users via profile.d) starts this at boot with no login.
+            # The daemon restores saved sessions on start; web attaches run
+            # `tuios attach k9 -c` (konductorWebSession), which creates k9
+            # when missing, so this unit is lifecycle ownership, not a SPOF.
+            # Settings mirror upstream's install-service unit (SESSIONS.md,
+            # "Running the Daemon as a Service"): the daemon stops its own
+            # panes after saving them (KillMode=process), a pane OOM does not
+            # stop it (OOMPolicy=continue), a crash restarts it while
+            # kill-server's exit 0 does not (Restart=on-failure).
+            konductor-tuios = {
               unitConfig = {
-                Description = "Konductor durable tmux server";
-                Documentation = "https://github.com/tmux/tmux";
+                Description = "Konductor durable tuios daemon";
+                Documentation = "https://tuios.dev/docs/sessions";
               };
               wantedBy = [ "default.target" ];
               serviceConfig = {
-                # oneshot+RemainAfterExit: tmux daemonizes; the server process
-                # stays in this unit's cgroup. Restart= is not allowed for
-                # oneshot — recovery is handled by the attach path instead.
-                Type = "oneshot";
-                RemainAfterExit = true;
+                Type = "simple";
                 Environment = [ "PATH=/run/wrappers/bin:/run/current-system/sw/bin" ];
-                ExecStart = pkgs.writeShellScript "konductor-tmux-start" ''
-                  TMUX=/run/current-system/sw/bin/tmux
-                  "$TMUX" has-session -t k9 2>/dev/null || exec "$TMUX" new-session -d -s k9
-                '';
-                ExecStop = "/run/current-system/sw/bin/tmux kill-server";
+                ExecStart = "/run/current-system/sw/bin/tuios daemon";
+                KillMode = "process";
+                OOMPolicy = "continue";
+                Restart = "on-failure";
               };
             };
 
@@ -2359,6 +2348,13 @@ let
           basePort = 10000;
           documentation = [ "https://github.com/coder/ghostty-web" ];
         })
+        // (mkKonductorService {
+          # Template: tuios-web (per-user instances)
+          # Base port: 11000, actual port = 11000 + (UID - 1000)
+          serviceName = "tuios";
+          basePort = 11000;
+          documentation = [ "https://tuios.dev/docs/web" ];
+        })
         // {
           # =====================================================================
           # VS Code Remote SSH Fix Service (per-user watcher)
@@ -2473,11 +2469,11 @@ let
                               # [ttyd] table — session durability + capability configuration
                               # ─────────────────────────────────────────────────────────────────────
                               TTYD_CONFIG=$(echo "$CONFIG_JSON" | jq -r '.ttyd // {}')
-                              SESSION_MODE=$(echo "$TTYD_CONFIG" | jq -r '.session_mode // "grouped"')
+                              SESSION_MODE=$(echo "$TTYD_CONFIG" | jq -r '.session_mode // "shared"')
                               case "$SESSION_MODE" in
-                                grouped|shared|none) ;;
+                                shared|none) ;;
                                 *)
-                                  echo "✗  Invalid [ttyd].session_mode='$SESSION_MODE' (valid: grouped, shared, none)"
+                                  echo "✗  Invalid [ttyd].session_mode='$SESSION_MODE' (valid: shared, none)"
                                   exit 1
                                   ;;
                               esac
@@ -2615,6 +2611,18 @@ let
                                       fi
                                       cat >> "$DROPIN_PATH/50-config.conf" << EOF
                 ExecStart=/bin/sh -c '. $CERT_ENV_FILE && exec ${programs.ttyd.wrapped}/bin/ttyd-konductor -p \''${PORT} -S -C \$CERT_PATH -K \$KEY_PATH -- ${konductorWebSession}'
+                EOF
+                                      ;;
+                                    tuios)
+                                      # tuios-web: TLS from the cert chain, a password from a
+                                      # mode-600 file generated on first start (tuios-web
+                                      # requires one on any non-loopback bind), every browser on
+                                      # session k9. XDG_RUNTIME_DIR matches the user manager's,
+                                      # so its clients reach the konductor-tuios.service daemon.
+                                      cat >> "$DROPIN_PATH/50-config.conf" << EOF
+                Environment=XDG_RUNTIME_DIR=/run/user/''${USER_UID}
+                ExecStartPre=/bin/sh -c 'umask 077; mkdir -p /home/''${username}/.config/tuios && test -s /home/''${username}/.config/tuios/web-password || head -c 18 /dev/urandom | ${pkgs.coreutils}/bin/base64 > /home/''${username}/.config/tuios/web-password'
+                ExecStart=/bin/sh -c '. $CERT_ENV_FILE && exec /run/current-system/sw/bin/tuios-web --host 0.0.0.0 --port \''${PORT} --cert \$CERT_PATH --key \$KEY_PATH --password-file /home/''${username}/.config/tuios/web-password --default-session k9'
                 EOF
                                       ;;
                                     restty)
