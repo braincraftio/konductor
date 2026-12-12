@@ -25,13 +25,13 @@ baseShell.overrideAttrs (old: {
   name = "full";
 
   # Full package set from packages/default.nix (single source of truth)
-  # Programs (neovim, tmux) and atuin come from separate inputs
+  # Programs (neovim, tuios) and atuin come from separate inputs
   nativeBuildInputs =
     old.nativeBuildInputs
     ++ packages.fullPackages
-    # Programs (neovim, tmux — require flake inputs, not in packages SSOT)
+    # Programs (neovim, tuios — require flake inputs, not in packages SSOT)
     ++ programs.neovim.packages
-    ++ programs.tmux.packages
+    ++ programs.tuios.packages
     # Atuin shell history (includes bash-preexec)
     ++ config.shell.atuin.packages;
 
@@ -56,7 +56,7 @@ baseShell.overrideAttrs (old: {
 
     # Program hooks
     ${programs.neovim.shellHook}
-    ${programs.tmux.shellHook}
+    ${programs.tuios.shellHook}
 
     # Go workspace (dynamic, needs $HOME)
     GOPATH="''${GOPATH:-$HOME/go}"
@@ -113,5 +113,5 @@ baseShell.overrideAttrs (old: {
     // config.shell.ssh.env
     // config.opencode.env
     // config.shell.atuin.env
-    // programs.tmux.env;
+    // programs.tuios.env;
 })

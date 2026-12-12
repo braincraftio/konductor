@@ -4,7 +4,7 @@
 # Receives a JSON session blob on stdin from Claude Code (~300ms debounce) and
 # prints a single ANSI powerline-styled status row.
 #
-# Palette: Catppuccin Frappé (matches tmux, k9s, btop, neovim, ttyd, starship).
+# Palette: Catppuccin Frappé (matches tuios, k9s, btop, neovim, ttyd, starship).
 # Requires a Nerd Font terminal + truecolor (Ghostty, iTerm2, Kitty, WezTerm).
 #
 # Segments (left → right):

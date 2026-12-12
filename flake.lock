@@ -692,7 +692,8 @@
         "nuschtosSearch": "nuschtosSearch",
         "open-sesame": "open-sesame",
         "rust-overlay": "rust-overlay_2",
-        "systems": "systems_2"
+        "systems": "systems_2",
+        "tuios": "tuios"
       }
     },
     "rust-overlay": {
@@ -764,6 +765,22 @@
       "original": {
         "owner": "nix-systems",
         "repo": "default",
+        "type": "github"
+      }
+    },
+    "tuios": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796623726,
+        "narHash": "sha256-CftfgcfvdTyupRoVbBg6QJZIRth3TGHAt07IZ+wU0Lk=",
+        "owner": "Gaurav-Gosain",
+        "repo": "tuios",
+        "rev": "ef8002a12fa55c9e2028c571cc66324f0443e2ba",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Gaurav-Gosain",
+        "repo": "tuios",
         "type": "github"
       }
     }

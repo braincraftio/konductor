@@ -53,7 +53,7 @@ Shells build on each other using Nix's `overrideAttrs` pattern. The base shell p
   ├── go                   Go ${langs.go.version} + gopls, delve, golangci-lint
   ├── node                 Node.js ${langs.node.version} + pnpm, biome, prettier
   ├── rust                 Rust ${langs.rust.version} + cargo, clippy, rust-analyzer
-  ├── dev                  neovim, tmux, forgejo-cli
+  ├── dev                  neovim, tuios, forgejo-cli
   └── full                 all languages + IDE + containers
        └── konductor       +qemu, libvirt, OVMF        (x86_64-linux)
             └── frontend   +Playwright, Tauri 2.x      (x86_64-linux)`}</pre>
@@ -69,7 +69,7 @@ The same Nix expression that produces your devshell also produces deployable art
 
 **DevShells** run on your laptop or inside a container. They're the primary development interface. Enter one with `nix develop` and your `PATH` has every tool the shell provides.
 
-**OCI Containers** are lightweight images built with `nix2container`. They include the base toolset (linters, formatters, neovim, tmux) but not language runtimes — you add those by running `nix develop` inside the container. This keeps images small and composable.
+**OCI Containers** are lightweight images built with `nix2container`. They include the base toolset (linters, formatters, neovim, tuios) but not language runtimes — you add those by running `nix develop` inside the container. This keeps images small and composable.
 
 **QCOW2 Virtual Machines** are full NixOS systems with the complete konductor environment pre-installed. SSH in and start working — no setup required. They include Docker, QEMU, libvirt, and the Forgejo CI runner for self-hosted development infrastructure.
 

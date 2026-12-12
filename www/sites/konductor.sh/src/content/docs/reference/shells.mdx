@@ -22,7 +22,7 @@ Shells build on each other using Nix `overrideAttrs`. Each layer adds packages a
   ├── go                   Go ${langs.go.version} + gopls, delve, golangci-lint
   ├── node                 Node.js ${langs.node.version} + pnpm, biome, prettier
   ├── rust                 Rust ${langs.rust.version} + cargo, clippy, rust-analyzer
-  ├── dev                  neovim, tmux, forgejo-cli
+  ├── dev                  neovim, tuios, forgejo-cli
   └── full                 all languages + IDE + containers
        └── konductor       +qemu, libvirt, OVMF        (x86_64-linux)
             └── frontend   +Playwright, Tauri 2.x      (x86_64-linux)`}</pre>
@@ -70,7 +70,7 @@ Language shells (`python`, `go`, `node`, `rust`) and `dev` each extend `default`
   />
   <RefCard
     title='dev'
-    description='IDE tools only. Neovim (20+ plugins), Tmux (Catppuccin), forgejo-cli.'
+    description='IDE tools only. Neovim (20+ plugins), tuios (Catppuccin), forgejo-cli.'
     footer='nix develop .#dev'
     copy='nix develop .#dev'
     meta='x86_64-linux, aarch64-linux, aarch64-darwin'

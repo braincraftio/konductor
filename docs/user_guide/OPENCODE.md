@@ -203,7 +203,7 @@ The theme configuration ensures visual consistency:
 
 - OpenCode TUI uses the same Catppuccin Frappe palette as Neovim
 - Colors match the dashboard, syntax highlighting, and diff views
-- Primary accent (mauve) matches the tmux accent color
+- Primary accent (mauve) matches the tuios focused border color
 
 **Theme source:** `src/harness/opencode/tui.nix`
 

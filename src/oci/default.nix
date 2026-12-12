@@ -38,7 +38,7 @@ let
       ;
   };
 
-  # Import programs (neovim, tmux) - same as flake devShells
+  # Import programs (neovim, tuios) - same as flake devShells
   programs = import ../programs { inherit pkgs lib inputs; };
 
   # Nix build users configuration
@@ -277,7 +277,7 @@ let
     paths =
       packages.default
       ++ programs.neovim.packages
-      ++ programs.tmux.packages
+      ++ programs.tuios.packages
       ++ [
         passwdFile
         groupFile
@@ -381,9 +381,8 @@ in
         "EDITOR=${env.EDITOR}"
         "VISUAL=${env.VISUAL}"
         "PAGER=${env.PAGER}"
-        # Tmux configuration paths (for config reload and help)
-        "KONDUCTOR_TMUX_CONF=${programs.tmux.env.KONDUCTOR_TMUX_CONF}"
-        "KONDUCTOR_TMUX_KEYS=${programs.tmux.env.KONDUCTOR_TMUX_KEYS}"
+        # tuios configuration path
+        "KONDUCTOR_TUIOS_CONFIG=${programs.tuios.env.KONDUCTOR_TUIOS_CONFIG}"
       ];
       WorkingDir = "/workspace";
       User = "${toString users.kc2.uid}:${toString users.kc2.gid}";

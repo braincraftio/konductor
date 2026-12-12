@@ -5,7 +5,7 @@
 # btop reads themes from ~/.config/btop/themes/ directory.
 # Wrapper symlinks theme and sets color_theme in btop.conf.
 #
-# Theme: Catppuccin Frappe (matches tmux, neovim, ttyd, k9s, starship)
+# Theme: Catppuccin Frappe (matches tuios, neovim, ttyd, k9s, starship)
 # Source: github:catppuccin/nix (packages.${system}.sources.btop)
 #
 # Reference:

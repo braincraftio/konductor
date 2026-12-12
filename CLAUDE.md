@@ -20,7 +20,7 @@ nix develop .#python     # Python-specific
 nix develop .#go         # Go-specific
 nix develop .#node       # Node.js-specific
 nix develop .#rust       # Rust-specific
-nix develop .#dev        # IDE tools only: Neovim, tmux, lazygit
+nix develop .#dev        # IDE tools only: Neovim, tuios, lazygit
 nix develop .#frontend   # Konductor + Playwright + Tauri
 ```
 
@@ -102,8 +102,9 @@ flake.nix outputs    devShells, packages, modules
 - `src/config/` Hermetic linter/formatter configs, wrapped tools inject /nix/store paths
 - `src/harness/` Shared `skill/` catalog and product-specific configuration adapters; see
   `src/harness/README.md` before adding skills or harnesses
-- `src/programs/` Neovim via nixvim, tmux, ttyd, ghostty-web, shell configurations
-- `src/overlays/` Version pins for atuin and k0s, vim-plugins, unstable namespace
+- `src/programs/` Neovim via nixvim, tuios, ttyd, ghostty-web, shell configurations
+- `src/overlays/` Version pins for atuin and k0s, tuios from its upstream flake input, vim-plugins,
+  unstable namespace
 - `src/oci/` nix2container OCI image definition
 - `src/qcow2/` QCOW2 VM definition, native nixpkgs image building
 - `src/modules/` NixOS, nix-darwin, home-manager modules
@@ -119,7 +120,7 @@ base (default)
   ├── go        base + Go 1.27 + gopls + delve
   ├── node      base + Node 26 + pnpm + biome
   ├── rust      base + Rust 1.99.1 + cargo + clippy
-  ├── dev       base + neovim + tmux + IDE tools
+  ├── dev       base + neovim + tuios + IDE tools
   ├── full      all languages + dev
   ├── konductor full + docker + qemu + libvirt, x86_64-linux
   └── frontend  konductor + Playwright + Tauri, x86_64-linux

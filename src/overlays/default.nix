@@ -1,7 +1,12 @@
 # src/overlays/default.nix
 # Overlay composition
 
-{ nixpkgs-unstable, k0s-nix, ... }:
+{
+  nixpkgs-unstable,
+  k0s-nix,
+  tuios,
+  ...
+}:
 
 [
   # Version-pinned packages
@@ -28,6 +33,9 @@
 
   # beautiful-rust — pinned Rust skills, references, and lint presets
   (import ./beautiful-rust.nix)
+
+  # tuios terminal multiplexer from the upstream flake input
+  (import ./tuios.nix { src = tuios; })
 
   # Vim plugin fixes (lualine sandbox test failures)
   (import ./vim-plugins.nix)

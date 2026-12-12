@@ -50,7 +50,7 @@ printf '  mise run format       Format all files\n'
 printf '\n'
 
 printf '%bShells:%b\n' "${CYAN:-}" "${NC:-}"
-printf '  nix develop           Default shell (nvim, tmux, linters)\n'
+printf '  nix develop .#dev     IDE shell (nvim, tuios, linters)\n'
 printf '  nix develop .#full    All languages + DevOps tools\n'
 printf '  nix develop .#python  Python 3.12 + uv + ruff\n'
 printf '  nix develop .#go      Go 1.24 + gopls + golangci-lint\n'
@@ -60,8 +60,7 @@ printf '  nix develop .#devops  kubectl, helm, pulumi, cloud CLIs\n'
 printf '\n'
 
 printf '%bTerminal:%b\n' "${CYAN:-}" "${NC:-}"
-printf '  tmux                  Start terminal multiplexer (C-a prefix)\n'
-printf '  tmuxp load .          Load dev session from .tmuxp.yaml\n'
+printf '  tuios                 Start terminal multiplexer (C-a prefix, session k9)\n'
 printf '  nvim                  Start Neovim with LSP + Catppuccin\n'
 printf '\n'
 

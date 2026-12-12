@@ -94,7 +94,7 @@ in
       source /etc/profile
     fi
 
-    # Export the guard so child processes (tmux panes, subshells) that
+    # Export the guard so child processes (tuios panes, subshells) that
     # re-source /etc/profile also skip the nix-daemon.sh PATH prepend.
     export __ETC_PROFILE_NIX_SOURCED=1
 

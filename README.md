@@ -102,7 +102,7 @@ nix develop github:braincraftio/konductor#full
 nix profile install github:braincraftio/konductor
 ```
 
-This installs the full konductor toolset (200+ CLI tools, neovim, tmux, atuin, all language
+This installs the full konductor toolset (200+ CLI tools, neovim, tuios, atuin, all language
 toolchains) into your user profile at `~/.local/state/nix/profiles/profile`. Tools are available in
 your PATH across all sessions without entering a devshell.
 
@@ -276,7 +276,7 @@ overlays.
 | `go`        | `nix develop .#go`        | Go dev           | gopls, delve, gotools, goreleaser, git-cliff          |
 | `node`      | `nix develop .#node`      | Node.js dev      | pnpm, yarn, bun, `typescript-language-server`         |
 | `rust`      | `nix develop .#rust`      | Rust dev         | cargo, clippy, rust-analyzer, cargo-watch, cargo-edit |
-| `dev`       | `nix develop .#dev`       | IDE tools        | Neovim, tmux, lazygit, opencode                       |
+| `dev`       | `nix develop .#dev`       | IDE tools        | Neovim, tuios, lazygit, opencode                      |
 | `full`      | `nix develop .#full`      | Everything       | All languages + IDE                                   |
 | `konductor` | `nix develop .#konductor` | Self-hosting     | full + docker/qemu/libvirt                            |
 | `frontend`  | `nix develop .#frontend`  | UI dev           | konductor + Playwright + Tauri                        |
@@ -293,7 +293,7 @@ base (default)
   ├── go        base + Go 1.27 + gopls + delve
   ├── node      base + Node 26 + pnpm + biome
   ├── rust      base + Rust 1.99.1 + cargo + clippy
-  ├── dev       base + neovim + tmux + IDE tools
+  ├── dev       base + neovim + tuios + IDE tools
   ├── full      all languages + dev
   ├── konductor full + docker + qemu + libvirt, x86_64-linux
   └── frontend  konductor + Playwright + Tauri, x86_64-linux
@@ -398,9 +398,14 @@ is pinned in `src/lib/versions.nix` and consumed by `src/packages/languages.nix`
 
 IDE-focused environment without language runtimes.
 
-Packages: Neovim (nixvim with 31 plugins, 12 LSP servers, Catppuccin Frappe theme), tmux (Catppuccin
-theme, nested session support, vi-mode copy, clipboard integration), lazygit, htop, macchina, bat,
-eza, dust
+Packages: Neovim (nixvim with 31 plugins, 12 LSP servers, Catppuccin Frappe theme), tuios (daemon
+sessions as `k9`, `ctrl+a` leader with tmux-preset keys, Ctrl-hjkl across Neovim splits and panes,
+nest mode on F12, command palette on `ctrl+a P`, tuios-web browser access), lazygit, htop, macchina,
+bat, eza, dust. Ctrl-j/k move between panes outside Neovim, so fzf moves with Ctrl-n/Ctrl-p and the
+arrow keys inside tuios.
+
+Personal tuios settings go in `~/.config/tuios/local.toml`, which wins over the Konductor config. A
+`~/.config/tuios/config.toml` of your own replaces the Konductor config entirely.
 
 IDE tools: opencode (AI coding agent), cloudflared, flarectl, hugo, flake-checker, nvd, nixfmt
 
@@ -895,7 +900,7 @@ User model:
 - `kc2admin` (UID 1001): Admin user with passwordless sudo (wheel group)
 - `kc2` (UID 1002): Unprivileged user for CI/CD workflows
 
-Includes: Core tools, network utilities, linters, formatters, Neovim, tmux
+Includes: Core tools, network utilities, linters, formatters, Neovim, tuios
 
 Excludes: Language runtimes. Use `nix develop konductor#{python,go,node,rust}` inside the container.
 
@@ -912,7 +917,8 @@ nix flake check
 8 independent version checks, each depending only on its own package closure:
 
 - `nvim`: `nvim --version`
-- `tmux`: `tmux -V`
+- `tuios`: `tuios --version`, and `tuios config origin` attributes the leader key, Neovim navigation
+  and the start session to the Konductor `konductor.toml`
 - `git`: `git --version`
 - `jq`: `jq --version`
 - `rg`: `rg --version`
@@ -989,12 +995,12 @@ src/config/ (hermetic tool configs, consumes src/harness/)
     ↓
 src/packages/ (category-based composition: core, cli, languages, linters, formatters, ai, ide)
     ↓
-src/programs/ (neovim via nixvim, tmux, ttyd, ghostty-web)
+src/programs/ (neovim via nixvim, tuios, ttyd, ghostty-web)
     ↓
 flake.nix systemBindings
     ├── devShells.{default,python,go,node,rust,dev,full,konductor,frontend}
     ├── packages.{default,oci,qcow2}
-    ├── checks.{nvim,tmux,git,jq,rg,atuin,starship,kubectl,bundleCheck}
+    ├── checks.{nvim,tuios,git,jq,rg,atuin,starship,kubectl,bundleCheck}
     ├── nixosConfigurations.konductor
     ├── nixosModules.{default,k0s}
     ├── homeModules.default
@@ -1061,7 +1067,7 @@ flake.nix systemBindings
 │   │   └── frontend.nix         # konductor + Playwright + Tauri
 │   ├── programs/
 │   │   ├── neovim/              # nixvim config (31 plugins, 12 LSPs)
-│   │   ├── tmux/                # tmux with Catppuccin, which-key
+│   │   ├── tuios/               # tuios config, dock components, wrapper
 │   │   ├── ttyd/                # Web terminal with theme SSOT
 │   │   ├── ghostty-web/         # Browser terminal (experimental)
 │   │   ├── forgejo/             # Forgejo runner + CLI

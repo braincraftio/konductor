@@ -110,6 +110,15 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # tuios terminal multiplexer: upstream source, built by upstream's own
+    # tuios.nix against this flake's nixpkgs (src/overlays/tuios.nix).
+    # Tracks main; upstream tags each release from its release notes.
+    # Update: nix flake update tuios
+    tuios = {
+      url = "github:Gaurav-Gosain/tuios";
+      flake = false;
+    };
+
     systems.url = "github:nix-systems/default";
   };
 
@@ -141,7 +150,7 @@
       # Import overlays
       overlays = import ./src/overlays {
         inherit lib;
-        inherit (inputs) nixpkgs-unstable k0s-nix;
+        inherit (inputs) nixpkgs-unstable k0s-nix tuios;
       };
 
       # Flake source metadata — available at eval time, not runtime
@@ -235,13 +244,13 @@
           };
 
           # Installable package: nix profile install github:braincraftio/konductor
-          # Same composition as the full devshell: fullPackages + neovim + tmux + atuin
+          # Same composition as the full devshell: fullPackages + neovim + tuios + atuin
           konductorEnv = pkgs.buildEnv {
             name = "konductor-env";
             paths =
               packages.fullPackages
               ++ programs.neovim.packages
-              ++ programs.tmux.packages
+              ++ programs.tuios.packages
               ++ konductorConfig.shell.atuin.packages;
             meta.description = "Konductor polyglot development environment";
           };
@@ -277,14 +286,22 @@
                 ''
                   nvim --version > /dev/null && touch $out
                 '';
-            tmux =
-              pkgs.runCommand "check-tmux"
+            # The wrapper must load the Konductor config: every key in
+            # konductor.toml is attributed to it, with no local override.
+            tuios =
+              pkgs.runCommand "check-tuios"
                 {
-                  nativeBuildInputs = programs.tmux.packages;
+                  nativeBuildInputs = programs.tuios.packages;
                   meta.timeout = 60;
                 }
                 ''
-                  tmux -V > /dev/null && touch $out
+                  export HOME="$TMPDIR" XDG_CONFIG_HOME="$TMPDIR/config" XDG_STATE_HOME="$TMPDIR/state"
+                  tuios --version > /dev/null
+                  tuios config origin > origin
+                  grep -q '^keybindings.leader_key  *konductor.toml$' origin
+                  grep -q '^appearance.nvim_navigation  *konductor.toml$' origin
+                  grep -q '^startup.session  *konductor.toml$' origin
+                  touch $out
                 '';
             git =
               pkgs.runCommand "check-git"
