@@ -38,8 +38,16 @@ let
       ;
   };
 
-  # Import programs (neovim, tuios) - same as flake devShells
-  programs = import ../programs { inherit pkgs lib inputs; };
+  # Import programs (helix, tuios, rex) - same as flake devShells
+  programs = import ../programs {
+    inherit
+      pkgs
+      lib
+      inputs
+      config
+      ;
+    inherit (packages) languages;
+  };
 
   # Nix build users configuration
   nixbld = {
@@ -241,7 +249,7 @@ let
     [init]
         defaultBranch = main
     [core]
-        editor = nvim
+        editor = ${env.EDITOR}
         pager = bat
     [color]
         ui = auto
@@ -276,8 +284,9 @@ let
     name = "konductor-root";
     paths =
       packages.default
-      ++ programs.neovim.packages
+      ++ programs.helix.packages
       ++ programs.tuios.packages
+      ++ programs.rex.packages
       ++ [
         passwdFile
         groupFile
@@ -383,6 +392,11 @@ in
         "PAGER=${env.PAGER}"
         # tuios configuration path
         "KONDUCTOR_TUIOS_CONFIG=${programs.tuios.env.KONDUCTOR_TUIOS_CONFIG}"
+        # The image root is the buildEnv, so its terminfo database sits at
+        # /share/terminfo, outside ncurses' compiled-in search. Rex claims
+        # xterm-rex only when this search finds the entry. The trailing
+        # empty element keeps the compiled-in defaults.
+        "TERMINFO_DIRS=/share/terminfo:"
       ];
       WorkingDir = "/workspace";
       User = "${toString users.kc2.uid}:${toString users.kc2.gid}";

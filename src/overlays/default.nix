@@ -37,12 +37,6 @@
   # tuios terminal multiplexer from the upstream flake input
   (import ./tuios.nix { src = tuios; })
 
-  # Vim plugin fixes (lualine sandbox test failures)
-  (import ./vim-plugins.nix)
-
-  # ttyd with embedded Nerd Fonts for web terminal
-  (import ./ttyd.nix)
-
   # Pre-built code-server binary (avoids 2-4 hour source build)
   (import ./code-server.nix)
 

@@ -16,7 +16,7 @@
 # `version` directly; presentation is not stored here.
 #
 # When changing nixos.channel, also update:
-#   - flake.nix: nixpkgs.url and nixvim.url branches
+#   - flake.nix: nixpkgs.url branch
 #   - home-manager.url branch (must match nixpkgs)
 
 {
@@ -109,13 +109,6 @@
   code-server = {
     version = "4.141.0";
     hash = "sha256-ZbzSC1JNA+sbWtt/NgJEWZ7w5bdAiaRqmC0ywHS5eik=";
-  };
-
-  # Terminal file transfer; built by src/packages/trzsz.nix.
-  trzsz = {
-    version = "1.2.0";
-    hash = "sha256-CokZAXT61UKSsKnzE5mPMdAZecGX/8mgDkG4yDSat5M=";
-    vendorHash = "sha256-eqQ5PpHNLp2QebC6fZcVYT9hHAeXfM6GLiji4WzGSRQ=";
   };
 
   # BrainCraft fork, built by src/programs/forgejo/runner.nix; source

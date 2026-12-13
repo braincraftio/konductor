@@ -47,7 +47,7 @@ exclude = [
   "\\$%7B",
 
   # Non-public names: .arpa (RFC 8375 home.arpa and similar internal zones)
-  # and single-label hosts (placeholders such as https://ttyd-rw.<user>...)
+  # and single-label hosts (placeholders such as https://<service>.<user>...)
   "^https?://[^/]+\\.arpa(/|:|$)",
   "^https?://[^./:]+(:[0-9]+)?(/|$)",
 

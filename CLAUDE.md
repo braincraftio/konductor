@@ -14,13 +14,13 @@ NixOS/Darwin/Home-Manager modules using the Single Source of Truth pattern.
 
 ```bash
 nix develop              # Default shell, core tools, no languages
-nix develop .#full       # All languages + IDE: Python, Go, Node, Rust, Neovim
+nix develop .#full       # All languages + IDE: Python, Go, Node, Rust, Helix
 nix develop .#konductor  # Full + docker/qemu/libvirt for self-hosting builds
 nix develop .#python     # Python-specific
 nix develop .#go         # Go-specific
 nix develop .#node       # Node.js-specific
 nix develop .#rust       # Rust-specific
-nix develop .#dev        # IDE tools only: Neovim, tuios, lazygit
+nix develop .#dev        # IDE tools only: Helix, tuios, lazygit
 nix develop .#frontend   # Konductor + Playwright + Tauri
 ```
 
@@ -102,9 +102,10 @@ flake.nix outputs    devShells, packages, modules
 - `src/config/` Hermetic linter/formatter configs, wrapped tools inject /nix/store paths
 - `src/harness/` Shared `skill/` catalog and product-specific configuration adapters; see
   `src/harness/README.md` before adding skills or harnesses
-- `src/programs/` Neovim via nixvim, tuios, ttyd, ghostty-web, shell configurations
-- `src/overlays/` Version pins for atuin and k0s, tuios from its upstream flake input, vim-plugins,
-  unstable namespace
+- `src/programs/` Helix on steelix with Steel plugins, tuios (tuios-web is the web terminal),
+  forgejo
+- `src/overlays/` Version pins for atuin and k0s, tuios from its upstream flake input, unstable
+  namespace
 - `src/oci/` nix2container OCI image definition
 - `src/qcow2/` QCOW2 VM definition, native nixpkgs image building
 - `src/modules/` NixOS, nix-darwin, home-manager modules
@@ -120,7 +121,7 @@ base (default)
   ├── go        base + Go 1.27 + gopls + delve
   ├── node      base + Node 26 + pnpm + biome
   ├── rust      base + Rust 1.99.1 + cargo + clippy
-  ├── dev       base + neovim + tuios + IDE tools
+  ├── dev       base + helix + tuios + IDE tools
   ├── full      all languages + dev
   ├── konductor full + docker + qemu + libvirt, x86_64-linux
   └── frontend  konductor + Playwright + Tauri, x86_64-linux
@@ -151,8 +152,7 @@ All versions are centralized in `src/lib/versions.nix`. When updating:
 
 1. Edit `src/lib/versions.nix` for language selectors and complete local release records: version,
    source URL/hash, dependency hash, and platform hashes
-2. For NixOS channel changes, also update `flake.nix` `nixpkgs.url`, `nixvim.url`, and
-   `home-manager.url` branches
+2. For NixOS channel changes, also update `flake.nix` `nixpkgs.url` and `home-manager.url` branches
 3. For atuin bumps, update `atuin.version`, `hash`, and `cargoHash` together
 4. For k0sctl bumps, update `kubernetes.k0sctl.version`, `hash`, and `vendorHash`
 5. Flake-input revisions and narHashes remain authoritative in `flake.lock`

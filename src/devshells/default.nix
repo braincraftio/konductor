@@ -10,7 +10,7 @@
 #   go        - Go development
 #   node      - Node.js development
 #   rust      - Rust development
-#   dev       - Human workflow (IDE: neovim + tuios + forgejo-cli)
+#   dev       - Human workflow (IDE: helix + tuios + forgejo-cli)
 #   full      - Everything (all languages + dev)
 #   konductor - Self-hosting + CI (full + build tools + forgejo runner) [Linux only]
 #

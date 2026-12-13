@@ -46,7 +46,6 @@ rec {
       ps.ipython
       ps.pytest
       ps.cryptography
-      ps.pylatexenc # latex-to-unicode (utftex) — in withPackages to avoid python3.12 contamination
     ]
     ++ pulumiDeps.pythonDeps ps
     ++ extraPythonPackages ps

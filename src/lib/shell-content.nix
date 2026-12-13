@@ -148,7 +148,7 @@ in
     [init]
         defaultBranch = main
     [core]
-        editor = nvim
+        editor = ${env.EDITOR}
         pager = bat
     [color]
         ui = auto
@@ -189,12 +189,12 @@ in
     echo "  Python ${versions.languages.python.version}  |  Go ${versions.languages.go.version}"
     echo "  Node.js ${versions.languages.node.version}  |  Rust ${versions.languages.rust.version}"
     echo ""
-    echo "Editor: ${env.EDITOR} (Neovim with LSP, Telescope, etc.)"
+    echo "Editor: ${env.EDITOR} (Helix with LSP, pickers, Steel plugins)"
     echo "Tools:  git, gh, lazygit, fzf, ripgrep, fd, bat"
     echo ""
     echo "Commands:"
     echo "  mise run help    - All available tasks"
-    echo "  nvim             - Launch Neovim"
+    echo "  hx               - Launch Helix"
     echo ""
   '';
 }

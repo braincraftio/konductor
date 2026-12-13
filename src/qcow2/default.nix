@@ -6,7 +6,7 @@
 #
 # Includes:
 #   - All languages (Python, Go, Node, Rust)
-#   - IDE tools (Neovim, tuios)
+#   - IDE tools (Helix, tuios, Rex with a personal server per account)
 #   - Self-hosting tools (Docker, QEMU, libvirt)
 #   - Linters, formatters, AI tools
 #
@@ -317,44 +317,6 @@ let
   certPrecedenceScript = import ../lib/cert-precedence.nix { inherit pkgs; };
 
   # =====================================================================
-  # Web Session Entry (durable roaming sessions)
-  # =====================================================================
-  # Runs as the ttyd child, once per browser connection. Wraps the session
-  # in a LOGIN shell so the profile.d chain (skel provisioning, linger,
-  # konductor-env.sh, ssh-agent hook) runs before tuios attach.
-  #
-  # The tuios DAEMON lives in the per-user konductor-tuios.service (user
-  # manager cgroup) — browser tab close / ttyd restart ends only the
-  # attaching client. `attach -c` starts the daemon and creates session k9
-  # when either is missing, so the attach path is self-healing.
-  #
-  # KONDUCTOR_SESSION_MODE (services.toml [ttyd].session_mode, via
-  # EnvironmentFile → ttyd → this child):
-  #   shared — every device attaches session k9. Layout, focus and the
-  #            visible workspace belong to the session; input mode is per
-  #            client. Sizing follows [daemon] window_size = "latest".
-  #   none   — plain login shell (no durable session)
-  # tuios has no grouped-session equivalent (per-device window focus over
-  # shared panes), so "grouped" is rejected rather than silently mapped.
-  konductorWebSession = pkgs.writeShellScript "konductor-web-session" ''
-    MODE="''${KONDUCTOR_SESSION_MODE:-shared}"
-    BASH_BIN=${pkgs.bashInteractive}/bin/bash
-
-    case "$MODE" in
-      none)
-        exec "$BASH_BIN" -l
-        ;;
-      shared)
-        exec "$BASH_BIN" -lc 'exec /run/current-system/sw/bin/tuios attach k9 -c'
-        ;;
-      *)
-        echo "konductor-web-session: invalid KONDUCTOR_SESSION_MODE='$MODE' (valid: shared, none)" >&2
-        exit 64
-        ;;
-    esac
-  '';
-
-  # =====================================================================
   # VS Code Remote SSH Support (buildFHSEnv + node patching)
   # =====================================================================
   # VS Code Remote SSH downloads pre-compiled node binaries that expect
@@ -555,6 +517,37 @@ let
     };
   };
 
+  # Rex personal server for every account. The vendor ships the unit only in
+  # its home-manager module (services.rex), which would cover the built-in
+  # users and miss cloud-init users. This evaluates that module once and
+  # installs its unit as a NixOS user unit, which every user manager loads.
+  # Linger starts it at boot: NixOS config for built-in users, profile.d for
+  # cloud-init users. X-SwitchMethod is a home-manager directive and is
+  # dropped. Its keep-old becomes restartIfChanged = false, which
+  # switch-to-configuration honours for user units, so a switch never ends a
+  # running server's sessions. `systemctl --user restart rex` moves a server
+  # to the new package.
+  rexUserUnit =
+    (inputs.home-manager.lib.homeManagerConfiguration {
+      inherit pkgs;
+      modules = [
+        inputs.rex.homeManagerModules.default
+        {
+          home = {
+            username = "rex-unit";
+            homeDirectory = "/home/rex-unit";
+            inherit (versions.nixos) stateVersion;
+          };
+          # The VM installs the guard system-wide in programs.ssh.
+          programs.rex = {
+            inherit (programs.rex) package;
+            sshGuard = false;
+          };
+          services.rex.enable = true;
+        }
+      ];
+    }).config.systemd.user.services.rex;
+
   # Service template generator for konductor multi-user services
   # Reduces code duplication by abstracting common patterns:
   # - Dynamic firewall management (ExecStartPre opens port, ExecStopPost closes)
@@ -564,7 +557,7 @@ let
   mkKonductorService =
     {
       serviceName,
-      # Service name (ttyd, vscode, restty, ghostty)
+      # Service name (tuios, vscode)
       # NOTE: Do NOT include konductor-init.service here - creates circular dependency!
       # konductor-init starts these services, so they can't wait for init to complete.
       # The drop-in config is written BEFORE init calls systemctl start.
@@ -624,13 +617,11 @@ let
             ''} %i"
 
             # Step 2: Open firewall port
-            # PORT and KONDUCTOR_TRUSTED_SOURCE_CIDR from EnvironmentFile
-            # (written by konductor-init.service). When a trusted source CIDR
-            # is configured ([network].trusted_source_cidr in services.toml),
-            # the accept rule is restricted to it — REQUIRED when auth_header
-            # is enabled: ttyd trusts the identity header, so only the
-            # gateway data plane may reach the port (see
-            # docs/AUTHELIA_INTEGRATION.md, Enforcement invariant).
+            # konductor-init.service writes PORT and
+            # KONDUCTOR_TRUSTED_SOURCE_CIDR into the EnvironmentFile. With
+            # [network].trusted_source_cidr set in services.toml, the accept
+            # rule admits only that source, such as a gateway data plane in
+            # front of the per-user ports.
             "+${pkgs.writeShellScript "open-firewall-${serviceName}" ''
               set -euo pipefail
               INSTANCE="$1"
@@ -732,6 +723,10 @@ let
         # Open Sesame (services.open-sesame): the storage helper, the sesame
         # CLI, and the headless user daemons for every user
         inputs.open-sesame.nixosModules.default
+        # Rex (programs.rex.devicePolicy, services.rex). The shared and login
+        # server modes stay off; each account runs its own server through
+        # rexUserUnit.
+        inputs.rex.nixosModules.default
       ];
 
       # Open Sesame headless: encrypted secret vaults with SSH agent unlock.
@@ -867,9 +862,9 @@ let
             22 # SSH
             80 # HTTP (forwarded to Envoy Gateway)
             443 # HTTPS (forwarded to Envoy Gateway)
-            # Multi-user web service ports (7000-10499) are dynamically managed
-            # by systemd service templates (konductor-{ttyd,vscode,restty,ghostty}@)
-            # via ExecStartPre/ExecStopPost nftables rules
+            # The konductor-{tuios,vscode}@ templates open and close the
+            # per-user web service ports with ExecStartPre/ExecStopPost
+            # nftables rules.
           ];
           # Trust Docker bridge networks for internal traffic
           trustedInterfaces = [
@@ -1196,8 +1191,15 @@ let
 
         # SSH client configuration (/etc/ssh/ssh_config)
         # Localhost:2222 for QCOW2 build VM access with auto-accept host keys
+        # Rex's ssh guard comes first: an Include after a Host line would
+        # apply only to that host. The guard sends TERM=xterm-256color from a
+        # Rex terminal to hosts without the xterm-rex entry, and defers to an
+        # account's own ~/.config/rex/ssh_config once `rex terminfo setup`
+        # writes it. Outside a Rex terminal it does nothing.
         ssh = {
           extraConfig = ''
+            Include ${programs.rex.package}/share/rex/ssh_config.d/50-rex.conf
+
             Host localhost
                 Port 2222
                 StrictHostKeyChecking no
@@ -1214,7 +1216,7 @@ let
           config = {
             init.defaultBranch = "main";
             core = {
-              editor = "nvim";
+              editor = env.EDITOR;
               pager = "bat";
             };
             color.ui = "auto";
@@ -1428,8 +1430,8 @@ let
               source "$UV_PROJECT_ENVIRONMENT/bin/activate" 2>/dev/null || true
             fi
 
-            # Neovim configuration
-            ${programs.neovim.shellHook}
+            # Helix configuration
+            ${programs.helix.shellHook}
 
             # tuios configuration
             ${programs.tuios.shellHook}
@@ -1484,12 +1486,11 @@ let
           ++ devshellPackages.goPackages
           ++ devshellPackages.nodejsPackages
           ++ devshellPackages.rustPackages
-          # IDE tools (neovim + tuios from programs)
-          ++ programs.neovim.packages
+          # IDE tools (helix, tuios, rex from programs)
+          ++ programs.helix.packages
           ++ programs.tuios.packages
+          ++ programs.rex.packages
           ++ devshellPackages.idePackages
-          # Web terminal (ttyd with Catppuccin theme)
-          ++ programs.ttyd.packages
           # Self-hosting tools (docker, qemu, libvirt, etc.)
           ++ konductor.packages
           # Forgejo CLI (the runner package comes from konductor.forgejoRunner)
@@ -1503,13 +1504,7 @@ let
             # Multi-user service infrastructure
             yj # TOML to JSON converter (for konductor-init.service)
             yq-go # YAML/TOML/JSON processor
-            # Web terminal capabilities (config-driven via services.toml [ttyd])
-            libsixel # img2sixel — sixel inline images (enableSixel)
-            chafa # image → sixel/ANSI renderer
           ])
-          # trzsz (trz / tsz) — server side of browser drag-drop file transfer.
-          # Packaged in-repo: nixpkgs ships only trzsz-ssh (tssh, local client).
-          ++ [ (pkgs.callPackage ../packages/trzsz.nix { }) ]
           # Certificate precedence detection for multi-user services
           ++ [ certPrecedenceScript ]
           # FHS compatibility: ldconfig wrapper with high priority
@@ -1576,14 +1571,15 @@ let
           # =================================================================
           # Durable tuios daemon (multi-device roaming web sessions)
           # =================================================================
-          # Owns the tuios daemon, and so every pane's PTY, in the USER
-          # MANAGER's cgroup, decoupled from konductor-ttyd@<user>.service:
-          # tab close / service stop / gateway blips end only the attaching
-          # client. Linger (built-in users via NixOS config, cloud-init
-          # users via profile.d) starts this at boot with no login.
-          # The daemon restores saved sessions on start; web attaches run
-          # `tuios attach k9 -c` (konductorWebSession), which creates k9
-          # when missing, so this unit is lifecycle ownership, not a SPOF.
+          # The unit owns the tuios daemon, and so every pane's PTY, in the
+          # user manager's cgroup apart from konductor-tuios@<user>.service.
+          # A closed tab, a stopped tuios-web or a gateway blip ends only the
+          # attaching client. Linger starts the unit at boot with no login,
+          # through NixOS config for built-in users and profile.d for
+          # cloud-init users. The daemon restores saved sessions on start,
+          # and tuios-web --default-session k9 creates k9 when it is missing,
+          # so the unit owns the lifecycle without being a single point of
+          # failure.
           # Settings mirror upstream's install-service unit (SESSIONS.md,
           # "Running the Daemon as a Service"): the daemon stops its own
           # panes after saving them (KillMode=process), a pane OOM does not
@@ -1603,6 +1599,21 @@ let
               OOMPolicy = "continue";
               Restart = "on-failure";
             };
+          };
+
+          # Rex personal server, the vendor unit from rexUserUnit. NixOS gives
+          # a user unit a PATH of coreutils and systemd only, and the server's
+          # terminals inherit it, so PATH names the system profile as
+          # konductor-tuios does. The later Environment= line wins.
+          rex = {
+            unitConfig = builtins.removeAttrs rexUserUnit.Unit [ "X-SwitchMethod" ];
+            serviceConfig = rexUserUnit.Service // {
+              Environment = rexUserUnit.Service.Environment ++ [
+                "PATH=/run/wrappers/bin:/run/current-system/sw/bin"
+              ];
+            };
+            wantedBy = rexUserUnit.Install.WantedBy;
+            restartIfChanged = false;
           };
         };
 
@@ -2135,22 +2146,10 @@ let
           # - One instance per user per service
           # - Keeps ports within reasonable range
           #
-          # Example: ttyd base 7000 + (alice UID 1004 - 1000) = port 7004
+          # Example: tuios base 11000 + (alice UID 1004 - 1000) = port 11004
           # =====================================================================
         }
         # Merge in service templates generated by mkKonductorService
-        // (mkKonductorService {
-          # Template: TTYd Web Terminal (per-user instances)
-          # Base port: 7000, actual port = 7000 + (UID - 1000)
-          serviceName = "ttyd";
-          basePort = 7000;
-          # NOTE: afterServices uses default (no konductor-init.service to avoid circular dep)
-          documentation = [ "https://github.com/tsl0922/ttyd" ];
-          workingDirectory = "/home/%i";
-          extraServiceConfig = {
-            NoNewPrivileges = false; # Required for sudo to work in web terminal
-          };
-        })
         // (mkKonductorService {
           # Template: VSCode Server (per-user instances)
           # Base port: 8000, actual port = 8000 + (UID - 1000)
@@ -2163,28 +2162,15 @@ let
           };
         })
         // (mkKonductorService {
-          # Template: Restty Web Terminal (per-user instances)
-          # Base port: 9000, actual port = 9000 + (UID - 1000)
-          serviceName = "restty";
-          basePort = 9000;
-          documentation = [ "https://github.com/wiedymi/restty" ];
-          extraServiceConfig = {
-            MemoryDenyWriteExecute = false; # Required for WASM
-          };
-        })
-        // (mkKonductorService {
-          # Template: Ghostty Web Terminal (per-user instances)
-          # Base port: 10000, actual port = 10000 + (UID - 1000)
-          serviceName = "ghostty";
-          basePort = 10000;
-          documentation = [ "https://github.com/coder/ghostty-web" ];
-        })
-        // (mkKonductorService {
-          # Template: tuios-web (per-user instances)
+          # Template: tuios-web, the web terminal (per-user instances)
           # Base port: 11000, actual port = 11000 + (UID - 1000)
           serviceName = "tuios";
           basePort = 11000;
           documentation = [ "https://tuios.dev/docs/web" ];
+          workingDirectory = "/home/%i";
+          extraServiceConfig = {
+            NoNewPrivileges = false; # sudo works inside web terminal panes
+          };
         })
         // {
           # =====================================================================
@@ -2297,31 +2283,10 @@ let
                               PORT_BASES=$(echo "$CONFIG_JSON" | jq -r '.port_bases // {}')
 
                               # ─────────────────────────────────────────────────────────────────────
-                              # [ttyd] table — session durability + capability configuration
-                              # ─────────────────────────────────────────────────────────────────────
-                              TTYD_CONFIG=$(echo "$CONFIG_JSON" | jq -r '.ttyd // {}')
-                              SESSION_MODE=$(echo "$TTYD_CONFIG" | jq -r '.session_mode // "shared"')
-                              case "$SESSION_MODE" in
-                                shared|none) ;;
-                                *)
-                                  echo "✗  Invalid [ttyd].session_mode='$SESSION_MODE' (valid: shared, none)"
-                                  exit 1
-                                  ;;
-                              esac
-                              TTYD_ENABLE_SIXEL=$(echo "$TTYD_CONFIG" | jq -r '.enable_sixel // false')
-                              TTYD_ENABLE_TRZSZ=$(echo "$TTYD_CONFIG" | jq -r '.enable_trzsz // false')
-                              TTYD_TRZSZ_DRAG_TIMEOUT=$(echo "$TTYD_CONFIG" | jq -r '.trzsz_drag_timeout // 3000')
-                              TTYD_AUTH_HEADER=$(echo "$TTYD_CONFIG" | jq -r '.auth_header // ""')
-                              # Leave-alert default is coupled to durability: with a durable session
-                              # tab close is harmless, so the alert defaults off (mode != none).
-                              TTYD_DISABLE_LEAVE_ALERT=$(echo "$TTYD_CONFIG" | jq -r --arg mode "$SESSION_MODE" '.disable_leave_alert // ($mode != "none")')
-                              echo "✓  ttyd: session_mode=$SESSION_MODE sixel=$TTYD_ENABLE_SIXEL trzsz=$TTYD_ENABLE_TRZSZ leave_alert_disabled=$TTYD_DISABLE_LEAVE_ALERT"
-
-                              # ─────────────────────────────────────────────────────────────────────
                               # [network] table — per-user service port source restriction
                               # ─────────────────────────────────────────────────────────────────────
-                              # REQUIRED when [ttyd].auth_header is set: identity headers are
-                              # trusted, so only the gateway may reach the ports directly.
+                              # trusted_source_cidr limits every per-user service port to one
+                              # source, such as the gateway data plane.
                               TRUSTED_SOURCE_CIDR=$(echo "$CONFIG_JSON" | jq -r '.network.trusted_source_cidr // ""')
                               if [ -n "$TRUSTED_SOURCE_CIDR" ]; then
                                 if ! echo "$TRUSTED_SOURCE_CIDR" | grep -Eq '^([0-9]{1,3}\.){3}[0-9]{1,3}/[0-9]{1,2}$'; then
@@ -2329,18 +2294,6 @@ let
                                   exit 1
                                 fi
                                 echo "✓  network: per-user service ports restricted to $TRUSTED_SOURCE_CIDR"
-                              fi
-                              if [ -n "$TTYD_AUTH_HEADER" ] && [ -z "$TRUSTED_SOURCE_CIDR" ]; then
-                                echo "╔══════════════════════════════════════════════════════════════╗"
-                                echo "║  SECURITY: [ttyd].auth_header WITHOUT trusted_source_cidr    ║"
-                                echo "╠══════════════════════════════════════════════════════════════╣"
-                                echo "║  ttyd trusts the identity header unconditionally.            ║"
-                                echo "║  Without source restriction, ANY client reaching ports       ║"
-                                echo "║  7000-10499 can send Remote-User: <victim> and get a shell   ║"
-                                echo "║  as that user. Set [network].trusted_source_cidr to the      ║"
-                                echo "║  gateway egress CIDR, or remove [ttyd].auth_header.          ║"
-                                echo "║  See: docs/AUTHELIA_INTEGRATION.md §Enforcement invariant    ║"
-                                echo "╚══════════════════════════════════════════════════════════════╝"
                               fi
 
                               # Extract user_services section
@@ -2426,24 +2379,6 @@ let
                                   # Certificate variables (CERT_PATH, KEY_PATH) come from cert-env file
                                   # which is created by base unit's ExecStartPre and sourced by ExecStart wrapper
                                   case "$svc_name" in
-                                    ttyd)
-                                      # Session + capability env: KONDUCTOR_TTYD_* consumed by the
-                                      # ttyd-konductor wrapper, KONDUCTOR_SESSION_MODE by
-                                      # konductor-web-session (inherited through ttyd's child env)
-                                      cat >> "$ENV_FILE" << EOF
-                              KONDUCTOR_SESSION_MODE=$SESSION_MODE
-                              KONDUCTOR_TTYD_ENABLE_SIXEL=$TTYD_ENABLE_SIXEL
-                              KONDUCTOR_TTYD_ENABLE_TRZSZ=$TTYD_ENABLE_TRZSZ
-                              KONDUCTOR_TTYD_TRZSZ_DRAG_TIMEOUT=$TTYD_TRZSZ_DRAG_TIMEOUT
-                              KONDUCTOR_TTYD_DISABLE_LEAVE_ALERT=$TTYD_DISABLE_LEAVE_ALERT
-                EOF
-                                      if [ -n "$TTYD_AUTH_HEADER" ]; then
-                                        echo "KONDUCTOR_TTYD_AUTH_HEADER=$TTYD_AUTH_HEADER" >> "$ENV_FILE"
-                                      fi
-                                      cat >> "$DROPIN_PATH/50-config.conf" << EOF
-                ExecStart=/bin/sh -c '. $CERT_ENV_FILE && exec ${programs.ttyd.wrapped}/bin/ttyd-konductor -p \''${PORT} -S -C \$CERT_PATH -K \$KEY_PATH -- ${konductorWebSession}'
-                EOF
-                                      ;;
                                     tuios)
                                       # tuios-web: TLS from the cert chain, a password from a
                                       # mode-600 file generated on first start (tuios-web
@@ -2454,20 +2389,6 @@ let
                 Environment=XDG_RUNTIME_DIR=/run/user/''${USER_UID}
                 ExecStartPre=/bin/sh -c 'umask 077; mkdir -p /home/''${username}/.config/tuios && test -s /home/''${username}/.config/tuios/web-password || head -c 18 /dev/urandom | ${pkgs.coreutils}/bin/base64 > /home/''${username}/.config/tuios/web-password'
                 ExecStart=/bin/sh -c '. $CERT_ENV_FILE && exec /run/current-system/sw/bin/tuios-web --host 0.0.0.0 --port \''${PORT} --cert \$CERT_PATH --key \$KEY_PATH --password-file /home/''${username}/.config/tuios/web-password --default-session k9'
-                EOF
-                                      ;;
-                                    restty)
-                                      cat >> "$DROPIN_PATH/50-config.conf" << EOF
-                ExecStart=/bin/sh -c '. $CERT_ENV_FILE && exec ${
-                  (import ../programs/restty-web { inherit pkgs lib; }).server
-                }/bin/restty-web-server --port \''${PORT} --cert \$CERT_PATH --key \$KEY_PATH --writable --working-directory /workspace'
-                EOF
-                                      ;;
-                                    ghostty)
-                                      cat >> "$DROPIN_PATH/50-config.conf" << EOF
-                ExecStart=/bin/sh -c '. $CERT_ENV_FILE && exec ${
-                  (import ../programs/ghostty-web { inherit pkgs lib; }).server
-                }/bin/ghostty-web-server --port \''${PORT} --cert \$CERT_PATH --key \$KEY_PATH --writable --working-directory /workspace'
                 EOF
                                       ;;
                                     vscode)

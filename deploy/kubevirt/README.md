@@ -181,7 +181,7 @@ metadata:
 
 The containerDisk contains a NixOS-based development workstation with:
 
-- **Neovim** with full IDE configuration
+- **Helix** with store-pinned language servers, formatters and Steel plugins
 - **Docker** and **libvirt** for container/VM workloads
 - **Nix** package manager with flakes enabled
 - **QEMU Guest Agent** for SSH key injection

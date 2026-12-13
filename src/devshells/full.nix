@@ -25,13 +25,14 @@ baseShell.overrideAttrs (old: {
   name = "full";
 
   # Full package set from packages/default.nix (single source of truth)
-  # Programs (neovim, tuios) and atuin come from separate inputs
+  # Programs (helix, tuios, rex) and atuin come from separate inputs
   nativeBuildInputs =
     old.nativeBuildInputs
     ++ packages.fullPackages
-    # Programs (neovim, tuios — require flake inputs, not in packages SSOT)
-    ++ programs.neovim.packages
+    # Programs (helix, tuios, rex — require flake inputs, not in packages SSOT)
+    ++ programs.helix.packages
     ++ programs.tuios.packages
+    ++ programs.rex.packages
     # Atuin shell history (includes bash-preexec)
     ++ config.shell.atuin.packages;
 
@@ -55,8 +56,9 @@ baseShell.overrideAttrs (old: {
     }"''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
 
     # Program hooks
-    ${programs.neovim.shellHook}
+    ${programs.helix.shellHook}
     ${programs.tuios.shellHook}
+    ${programs.rex.shellHook}
 
     # Go workspace (dynamic, needs $HOME)
     GOPATH="''${GOPATH:-$HOME/go}"
@@ -106,7 +108,7 @@ baseShell.overrideAttrs (old: {
       NODE_ENV = "development";
       # Rust
       RUST_BACKTRACE = "1";
-      # Browser — enables neovim markdown-preview and Snacks.gitbrowse()
+      # Browser — terminal-browser opens URLs (gh browse, xdg-open callers)
       # in terminals supporting the kitty graphics protocol
       BROWSER = "${pkgs.terminal-browser}/bin/terminal-browser open";
     }

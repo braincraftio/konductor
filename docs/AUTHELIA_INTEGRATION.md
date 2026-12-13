@@ -11,7 +11,18 @@ Source anchors (verified against upstream clones, 2026-07):
 - `authelia/authelia` `docs/content/integration/kubernetes/envoy/gateway.md`
 - `authelia/authelia` `docs/content/configuration/security/access-control.md`
 - `envoyproxy/gateway` `api/v1alpha1/ext_auth_types.go`
-- `tsl0922/ttyd` `src/http.c`, `src/protocol.c`, `src/server.c`
+- `Gaurav-Gosain/tuios` `cmd/tuios-web/{main.go,access.go,bindhost.go}` at `e743500`
+
+Authentication layers per service:
+
+| Service     | Gateway (Authelia)            | VM service                                       |
+| ----------- | ----------------------------- | ------------------------------------------------ |
+| tuios-web   | authorizes the user per route | HTTP Basic, user `tuios`, per-user password file |
+| code-server | authorizes the user per route | none (`--auth none`)                             |
+
+tuios-web accepts no identity header and requires a password on every bind (`access.go`
+`planWebAccess`). A user therefore passes Authelia, then the tuios-web password prompt. The
+authenticated username does not reach the terminal session.
 
 ## Architecture
 
@@ -23,15 +34,15 @@ client (any device)
       │     403/302 on failure          │
       │     Remote-* headers on success ┘
       → HTTPRoute per user+service
-        → Konductor VM port (7000 + UID−1000 for ttyd, 8000+… vscode, …)
-          → ttyd -H remote-user  (or code-server --auth none)
-            → TTYD_USER=<username> in the session environment
+        → Konductor VM port (11000 + UID−1000 for tuios, 8000 + UID−1000 for vscode)
+          → tuios-web --password-file  (Basic auth, user "tuios")
+            or code-server --auth none (gateway is the sole authenticator)
 ```
 
 ## Hostname and identity scheme
 
 - Per-user, per-service hostnames: `<service>.<username>.konductor.<apex>` (e.g.
-  `ttyd-rw.usrbinkat.konductor.example.com`).
+  `tuios.usrbinkat.konductor.example.com`).
 - `<username>` is simultaneously: the FreeIPA `uid`, the VM POSIX username, the Authelia subject
   username, and a DNS label. The intersection of those constraints is the mandated charset:
 
@@ -90,7 +101,7 @@ access_control:
     # Web terminals + IDE: the user in the hostname must BE the
     # authenticated user. Captured group compared Equals to username.
     - domain_regex:
-        - '^(ttyd-rw|vscode|restty|ghostty)\.(?P<User>[a-z][a-z0-9-]{0,31})\.konductor\.example\.com$'
+        - '^(tuios|vscode)\.(?P<User>[a-z][a-z0-9-]{0,31})\.konductor\.example\.com$'
       policy: 'two_factor'
 ```
 
@@ -146,8 +157,12 @@ Invariants, with mechanism:
    only `Host, Method, Path, Content-Length, Authorization` by default (`ext_auth_types.go` lines
    27-34). Authelia sessions are cookie-borne — omit `cookie` and every request is anonymous:
    browsers redirect-loop, WebSockets 403.
-2. **`headersToBackend` MUST include `Remote-User`**, or ttyd's auth-header mode 407s every request
-   (see VM contract below). `Remote-Groups/Name/Email` ride along for future in-VM consumption.
+2. **`headersToBackend`** carries `Remote-User/Groups/Name/Email` to the backend. No VM service
+   consumes them: tuios-web authenticates with its own password, and code-server ignores them.
+   **Open check:** `headersToExtAuth` forwards `authorization`, and a browser sends tuios-web's
+   Basic credentials in that header. Verify how Authelia's `ExtAuthz` implementation treats a Basic
+   `Authorization` header it did not issue before enabling the policy on a tuios route, and drop
+   `authorization` from `headersToExtAuth` on tuios routes if Authelia rejects it.
 3. **`failOpen: false`** — an Authelia outage blocks access; it must never grant it.
 4. **WebSocket semantics**: ext-authz evaluates the HTTP upgrade request. An established WS is NOT
    re-authorized when the Authelia session later expires; the connection lives until closed.
@@ -160,42 +175,30 @@ Invariants, with mechanism:
 
 ## Konductor VM contract (implemented in this repo)
 
-Configuration surface — `/var/lib/konductor/services.toml`:
+Configuration surface: `/var/lib/konductor/services.toml` `[port_bases]`, `[user_services.<user>]`
+and `[network].trusted_source_cidr`. konductor-init generates each `konductor-tuios@<user>` drop-in
+(`src/qcow2/default.nix`):
 
-```toml
-[ttyd]
-# OFF by default. Enable ONLY after the SecurityPolicy is live —
-# with -H set, ttyd returns 407 for every request lacking the header.
-auth_header = "remote-user"
-```
-
-Mechanism chain (all verified in ttyd source):
-
-- Orchestrator (`konductor-init.service`) writes `KONDUCTOR_TTYD_AUTH_HEADER=remote-user` to the
-  service EnvironmentFile; the `ttyd-konductor` wrapper appends `-H remote-user`.
-- HTTP without the header → `407 Proxy Authentication Required` (`http.c` `check_auth`); WebSocket
-  without it → connection refused (`protocol.c` `LWS_CALLBACK_FILTER_PROTOCOL_CONNECTION`).
-- ttyd lowercases the configured name and matches the header case-insensitively at the LWS layer
-  (`server.c` lines 583-588) — `Remote-User` from Authelia matches `remote-user`.
-- The header VALUE (username) is exported as `TTYD_USER` into the session environment (`protocol.c`
-  `build_env`) — in-VM identity attribution.
-- `--check-origin` is ON by default (wrapper): WebSocket `Origin` must equal `Host`. Same-origin
-  browser traffic through any proxy chain that preserves `Host` passes; cross-origin drive-by WS is
-  refused.
+- tuios-web runs
+  `--host 0.0.0.0 --port <base + uid − 1000> --cert/--key <selected tier> --password-file ~/.config/tuios/web-password --default-session k9`.
+- An ExecStartPre writes the password file, mode 600, with 18 random bytes in base64 when it is
+  absent. tuios-web reads its first line (`access.go` `readPasswordFile`) and asks every browser for
+  user `tuios` and that password.
+- tuios-web refuses a non-loopback bind without TLS or `--insecure` (`main.go`
+  `checkTransportSecurity`) and without a password or `--no-auth` (`access.go` `planWebAccess`).
 - code-server runs `--auth none` by design: the gateway is its sole authenticator. It MUST NOT be
   reachable except via the gateway (next section).
 
 ### Enforcement invariant — port reachability
 
-ttyd **trusts** the auth header. The scheme is sound iff ports 7000-10499 are reachable exclusively
-from the gateway data plane. A LAN client that can reach `vm:7005` directly can send
-`Remote-User: victim` itself.
+code-server has no authentication of its own, and tuios-web's password is a single shared secret per
+user. The gateway is the only identity-checked path when the per-user ports are reachable
+exclusively from the gateway data plane.
 
-REQUIRED before any environment enables `auth_header`:
+REQUIRED before any environment exposes these routes:
 
 - VM side (implemented): set `[network].trusted_source_cidr = "<gateway-cidr>"` in services.toml —
   every per-user service's nftables accept rule becomes `ip saddr <cidr> tcp dport <port> accept`.
-  The orchestrator warns loudly if `auth_header` is enabled without it.
 - Environment side: the gateway egress CIDR toward the VM MUST be stable and documented by the IaC
   layer.
 
@@ -212,16 +215,16 @@ REQUIRED before any environment enables `auth_header`:
 
 1. Deploy/verify Authelia (`ext-authz` endpoint, session cookie domain, access-control rules above)
    and LDAP bind to FreeIPA.
-2. Apply SecurityPolicy to ONE user's ttyd HTTPRoute.
-3. Verify from outside: unauthenticated `curl -I https://ttyd-rw.<u>...` → 302 to `auth.<apex>`;
-   authenticated browser session reaches the terminal; a SECOND user's session against the first
-   user's hostname → 403.
-4. Flip the VM: set `[ttyd].auth_header = "remote-user"` and
-   `[network].trusted_source_cidr = "<gateway-cidr>"` in services.toml — the config watcher reloads
-   konductor-init automatically.
-5. Verify enforcement: direct `curl -k https://<vm-lan-ip>:70xx/` → 407; via gateway → 200;
-   `echo $TTYD_USER` inside the web terminal prints the authenticated username.
+2. Resolve the open check in Envoy invariant 2, then apply the SecurityPolicy to ONE user's tuios
+   HTTPRoute.
+3. Verify from outside: unauthenticated `curl -I https://tuios.<u>...` → 302 to `auth.<apex>`; an
+   authenticated browser session reaches the tuios-web password prompt and, with the password, the
+   terminal; a SECOND user's session against the first user's hostname → 403.
+4. Restrict the VM: set `[network].trusted_source_cidr = "<gateway-cidr>"` in services.toml — the
+   config watcher reloads konductor-init automatically.
+5. Verify enforcement: direct `curl -k https://<vm-lan-ip>:110xx/` from outside the CIDR gets no
+   connection; via gateway → the tuios-web password prompt.
 6. Roll out to remaining routes/services.
 
-Rollback: remove `auth_header` from services.toml (watcher reloads; services revert to gateway-only
-trust), then detach the SecurityPolicy.
+Rollback: remove `trusted_source_cidr` from services.toml (watcher reloads; ports accept any source
+again), then detach the SecurityPolicy.

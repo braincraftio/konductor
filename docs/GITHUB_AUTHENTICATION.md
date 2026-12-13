@@ -3,9 +3,9 @@
 GitHub API rate limits can cause 403 errors when running `nix flake update`, `nix flake check`, or
 similar commands. This is common on shared networks or CI environments.
 
-Every `github:` input in `flake.nix` (the nixpkgs fork, home-manager, nixvim, rust-overlay, and the
-others) is resolved through the GitHub API, so unauthenticated evaluation shares the anonymous rate
-limit.
+Every `github:` input in `flake.nix` (the nixpkgs fork, home-manager, rust-overlay, catppuccin, and
+the others) is resolved through the GitHub API, so unauthenticated evaluation shares the anonymous
+rate limit.
 
 ## Configure GitHub Access Token
 

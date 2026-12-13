@@ -50,10 +50,11 @@ export CONTAINER_REGISTRY="registry.docker.arpa"
 export CONTAINER_IMAGE="containercraft/konductor"
 export CONTAINER_TAG="latest-qcow2"
 
-# VM port forwarding (host ports, avoid conflicts with host services)
+# VM port forwarding (host ports, avoid conflicts with host services).
+# Guest ports are port_bases + (uid - 1000) for kc2 (uid 1001).
 export QCOW2_SSH_PORT=2222       # SSH access
-export QCOW2_TTYD_PORT=17681     # TTYD terminal (guest :7681)
-export QCOW2_VSCODE_PORT=18080   # VS Code server (guest :8080)
+export QCOW2_TUIOS_PORT=11001    # tuios-web terminal (guest :11001)
+export QCOW2_VSCODE_PORT=18080   # VS Code server (guest :8001)
 
 # Optional: Skip phases for iteration
 export SKIP_VM_PHASE=false
@@ -294,9 +295,9 @@ echo ""
 echo "Port availability:"
 SSH_PORT="${QCOW2_SSH_PORT:-2222}"
 VSCODE_PORT="${QCOW2_VSCODE_PORT:-18080}"
-TTYD_PORT="${QCOW2_TTYD_PORT:-17681}"
+TUIOS_PORT="${QCOW2_TUIOS_PORT:-11001}"
 
-for port_var in "SSH_PORT:$SSH_PORT" "VSCODE_PORT:$VSCODE_PORT" "TTYD_PORT:$TTYD_PORT"; do
+for port_var in "SSH_PORT:$SSH_PORT" "VSCODE_PORT:$VSCODE_PORT" "TUIOS_PORT:$TUIOS_PORT"; do
     name="${port_var%%:*}"
     port="${port_var##*:}"
     if ss -tlnp 2>/dev/null | grep -q ":${port} "; then
@@ -461,14 +462,12 @@ write_files:
   - path: /var/lib/konductor/services.toml
     content: |
       [port_bases]
-      ttyd = 7681
-      vscode = 8080
-      restty = 7685
+      tuios = 11000
+      vscode = 8000
 
       [user_services.kc2]
-      ttyd = true
+      tuios = true
       vscode = true
-      restty = false
     owner: root:root
     permissions: '0644'
 runcmd:
@@ -520,7 +519,7 @@ runcmd:
   - PYTHONPATH=/opt/konductor/src/src python3 -m pki status > /dev/ttyS0 2>&1 || true
   - journalctl -u konductor-init --no-pager -o short > /dev/ttyS0 2>&1 || true
   - journalctl -u konductor --no-pager -o short > /dev/ttyS0 2>&1 || true
-  - systemctl status 'konductor-vscode@*' 'konductor-ttyd@*' --no-pager > /dev/ttyS0 2>&1 || true
+  - systemctl status 'konductor-vscode@*' 'konductor-tuios@*' --no-pager > /dev/ttyS0 2>&1 || true
   - echo "═══ cloud-init runcmd complete ═══" > /dev/ttyS0
 EOF
 
@@ -584,7 +583,7 @@ set -e
 # Ports (validated in preflight)
 SSH_PORT="${QCOW2_SSH_PORT:-2222}"
 VSCODE_PORT="${QCOW2_VSCODE_PORT:-18080}"
-TTYD_PORT="${QCOW2_TTYD_PORT:-17681}"
+TUIOS_PORT="${QCOW2_TUIOS_PORT:-11001}"
 
 CLOUD_INIT_DIR="${QCOW2_CLOUD_INIT_DIR:-/tmp/konductor-build-cloud-init}"
 PIDFILE="${QCOW2_PIDFILE:-/tmp/konductor-build-vm.pid}"
@@ -663,7 +662,7 @@ qemu-system-x86_64 \
     -drive file=result/nixos.qcow2,if=none,id=drive0,format=qcow2,cache=writeback,aio=io_uring,discard=unmap,detect-zeroes=unmap \
     -device virtio-blk-pci,drive=drive0,iothread=iot0,num-queues=4 \
     -drive file="$CLOUD_INIT_DIR/seed.iso",media=cdrom \
-    -netdev user,id=net0,restrict=off,hostfwd=tcp::${SSH_PORT}-:22,hostfwd=tcp::${VSCODE_PORT}-:8080,hostfwd=tcp::${TTYD_PORT}-:7681 \
+    -netdev user,id=net0,restrict=off,hostfwd=tcp::${SSH_PORT}-:22,hostfwd=tcp::${VSCODE_PORT}-:8001,hostfwd=tcp::${TUIOS_PORT}-:11001 \
     -device virtio-net-pci,netdev=net0 \
     -device virtio-rng-pci \
     -virtfs local,path="$(pwd)",mount_tag=host,security_model=mapped-xattr,multidevs=remap \
@@ -680,7 +679,7 @@ sleep 1
 [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null \
     || { echo "QEMU failed to start"; tail -20 "${QCOW2_LOGFILE:-build-vm.log}"; exit 1; }
 
-echo "VM started: SSH=$SSH_PORT, VSCode=$VSCODE_PORT, TTYD=$TTYD_PORT"
+echo "VM started: SSH=$SSH_PORT, VSCode=$VSCODE_PORT, tuios-web=$TUIOS_PORT"
 ```
 
 ---

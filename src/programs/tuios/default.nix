@@ -15,10 +15,11 @@
 #
 # Pane navigation:
 #   Ctrl-h/j/k/l are the terminal-mode focus keys. With nvim_navigation on,
-#   tuios forwards them to the focused pane; Neovim and OpenCode move inside
-#   their own splits and hand the edge back with
-#   OSC 7777;tuios-nvim-navigator;focus;<direction> (KEYBINDINGS.md,
-#   "Neovim pane navigation").
+#   tuios forwards them to a focused pane whose program announced itself over
+#   the navigator protocol. That program moves inside its own splits and hands
+#   the edge back with OSC 7777;tuios-nvim-navigator;focus;<direction>, as
+#   KEYBINDINGS.md "Neovim pane navigation" specifies. Every other pane moves
+#   tuios focus directly.
 
 { pkgs, lib, ... }:
 
@@ -80,11 +81,11 @@ let
       preset = "tmux";
       leader_key = "ctrl+a";
       nest_exit_key = "f12";
-      # Ctrl-p stays with the program in the pane (readline, Neovim, fish,
-      # fzf); the palette is on the leader, ctrl+a P.
+      # Ctrl-p stays with the program in the pane, such as readline, Helix,
+      # fish and fzf. The palette sits on the leader as ctrl+a P.
       global.command_palette = [ ];
       # Ctrl-hjkl reach only a program that announced itself over the
-      # navigator protocol (Neovim here). fzf does not, so it moves with
+      # navigator protocol. fzf never announces, so fzf moves with
       # Ctrl-n/Ctrl-p and the arrows inside tuios.
       terminal_mode = {
         terminal_focus_left = [ "ctrl+h" ];

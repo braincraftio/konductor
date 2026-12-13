@@ -5,7 +5,6 @@
 #
 # Adds to full:
 #   - VM build tools (qemu, libvirt, libguestfs, OVMF)
-#   - ttyd web terminal with Catppuccin Frappé theme
 #   - Forgejo runner and CLI for CI/CD
 #   - C++ stdlib for native extensions
 #
@@ -37,8 +36,6 @@ fullShell.overrideAttrs (old: {
     old.nativeBuildInputs
     # Self-hosting: VM build tools (qemu, libvirt, libguestfs, etc.)
     ++ konductor.packages
-    # ttyd web terminal with Catppuccin Frappé theme
-    ++ programs.ttyd.packages
     # Forgejo CI/CD runner and CLI
     ++ programs.forgejo.runnerPackages
     # C++ stdlib for native extensions

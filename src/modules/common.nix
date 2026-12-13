@@ -7,7 +7,7 @@
 # Exports:
 #   mkOptions    - NixOS/HM/darwin option definitions
 #   mkPackages   - Full devshell packages (SSOT: packages/default.nix fullPackages)
-#   mkPrograms   - IDE program packages: neovim, tuios, ttyd (for home.packages)
+#   mkPrograms   - IDE program packages: helix, tuios (for home.packages)
 #   mkHomeFiles  - Config files for home.file (bashrc, starship, atuin, etc.)
 #   mkFullEnv    - All environment variables including tool config paths
 #   mkEnv        - Base environment variables (EDITOR, PAGER, etc.)
@@ -216,17 +216,16 @@
     ++ lib.optional rtkEnable config.shell.rtk.package;
 
   # ===========================================================================
-  # Program Packages (IDE tools: neovim, tuios, ttyd)
+  # Program Packages (IDE tools: helix, tuios)
   # ===========================================================================
   # Same composition as src/devshells/konductor.nix nativeBuildInputs
-  # Requires programs and packages from the caller (needs flake inputs for nixvim)
+  # Requires programs and packages from the caller (programs needs flake inputs)
+  # Rex is opt-in through konductor.rex in the home-manager module, because a
+  # host may already run Rex from a distro package or Rex.app.
 
   mkPrograms =
     { programs, packages }:
-    programs.neovim.packages
-    ++ programs.tuios.packages
-    ++ programs.ttyd.packages
-    ++ packages.idePackages;
+    programs.helix.packages ++ programs.tuios.packages ++ packages.idePackages;
 
   # ===========================================================================
   # Home Files (config files not managed by programs.bash)

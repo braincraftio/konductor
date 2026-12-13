@@ -1,6 +1,6 @@
 # src/devshells/dev.nix
 # Human workflow shell with IDE tools
-# Adds neovim + tuios + forgejo-cli for interactive development
+# Adds helix + tuios + rex + forgejo-cli for interactive development
 #
 # Package composition defined in: ../packages/
 # SSH config from: ../config/shell/ssh.nix
@@ -18,12 +18,13 @@ baseShell.overrideAttrs (old: {
   name = "dev";
 
   # packages.idePackages from ./packages.nix (single source of truth)
-  # plus neovim, tuios, and forgejo-cli from programs
+  # plus helix, tuios, rex, and forgejo-cli from programs
   # Using nativeBuildInputs (where mkShell's `packages` attribute is merged)
   nativeBuildInputs =
     old.nativeBuildInputs
-    ++ programs.neovim.packages
+    ++ programs.helix.packages
     ++ programs.tuios.packages
+    ++ programs.rex.packages
     ++ programs.forgejo.cliPackages
     ++ packages.idePackages;
 
@@ -34,11 +35,12 @@ baseShell.overrideAttrs (old: {
     # OpenCode theme (empty hook, config in opencode.json)
     ${config.opencode.shellHook}
 
-    # Program hooks (neovim and tuios are empty now)
-    ${programs.neovim.shellHook}
+    # Program hooks (helix and tuios are empty; rex sets TERMINFO_DIRS)
+    ${programs.helix.shellHook}
     ${programs.tuios.shellHook}
+    ${programs.rex.shellHook}
 
-    echo "IDE ready: nvim, tuios, forgejo-cli"
+    echo "IDE ready: hx, tuios, rex, forgejo-cli"
 
     # Clean up shellHook from env output
     unset shellHook

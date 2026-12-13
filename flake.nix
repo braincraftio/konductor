@@ -12,36 +12,17 @@
   # Flake inputs cannot import nix files, so version must be duplicated here.
   # When updating nixos.channel in versions.nix, also update:
   #   - nixpkgs.url branch below
-  #   - nixvim.url branch below (must match nixpkgs)
   #   - home-manager.url branch below (must match nixpkgs)
   # ===========================================================================
   inputs = {
     # usrbinkat fork: gssproxy, freeipa, lesscpy, llvm patches ahead of upstream
-    # Based on nixpkgs master; home-manager and nixvim track master to match
+    # Based on nixpkgs master; home-manager tracks master to match
     nixpkgs.url = "github:usrbinkat/nixpkgs/gssproxy-package-and-module";
     nixpkgs-unstable.follows = "nixpkgs";
-
-    # flake-utils and systems are retained for nuschtosSearch, ixx, and
-    # nixvim follows declarations. Per-system iteration uses
-    # lib.genAttrs supportedSystems directly.
-    flake-utils.url = "github:numtide/flake-utils";
-    flake-utils.inputs.systems.follows = "systems";
 
     flake-parts = {
       url = "github:hercules-ci/flake-parts";
       inputs.nixpkgs-lib.follows = "nixpkgs";
-    };
-
-    nuschtosSearch = {
-      url = "github:NuschtOS/search";
-      inputs.flake-utils.follows = "flake-utils";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    ixx = {
-      url = "github:NuschtOS/ixx";
-      inputs.flake-utils.follows = "flake-utils";
-      inputs.nixpkgs.follows = "nixpkgs";
     };
 
     nixlib.url = "github:nix-community/nixpkgs.lib";
@@ -57,17 +38,6 @@
     rust-overlay = {
       url = "github:oxalica/rust-overlay";
       inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    # nixvim follows nixpkgs so plugin dependencies resolve from the same
-    # package set as konductor. Prevents hash mismatches on vim plugins
-    # whose upstream source changes between nixpkgs revisions.
-    nixvim = {
-      url = "github:nix-community/nixvim";
-      inputs = {
-        nixpkgs.follows = "nixpkgs";
-        systems.follows = "systems";
-      };
     };
 
     # Tracks master to match nixpkgs fork base
@@ -119,7 +89,25 @@
       flake = false;
     };
 
-    systems.url = "github:nix-systems/default";
+    # helix-plugins-nix provides the Steel plugin derivations and the
+    # buildHelixPlugin builders. src/programs/helix/plugins/default.nix
+    # instantiates them against this flake's package set. The input tracks
+    # main, and upstream refreshes its pins with update.sh.
+    # Update: nix flake update helix-plugins
+    helix-plugins = {
+      url = "git+https://codeberg.org/maxschipper/helix-plugins-nix";
+      flake = false;
+    };
+
+    # Superlogical's Rex flake: the prebuilt rex binary, its NixOS module and
+    # its home-manager module. The preview channel tracks Rex's newest release
+    # line. flake.lock records the immutable per-release tarball the channel
+    # URL names. Rex's rpath uses Konductor's glibc and PAM through follows.
+    # Update: nix flake update rex
+    rex = {
+      url = "https://pkgs.superlogical.com/rex/nix/preview.tar.gz";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   nixConfig = {
@@ -161,9 +149,8 @@
         inherit (self) narHash;
       };
 
-      # Single system list — one source of truth for all per-system outputs.
-      # flake-utils and systems inputs are retained only for downstream
-      # follows (nuschtosSearch, ixx, nixvim). Iteration uses lib.genAttrs.
+      # Single system list — one source of truth for all per-system outputs,
+      # iterated with lib.genAttrs.
       # x86_64-darwin removed: nixpkgs-unstable (26.11) dropped x86_64-darwin.
       # The unstable overlay imports nixpkgs-unstable at eval time, which
       # throws on x86_64-darwin regardless of whether unstable packages are
@@ -215,6 +202,8 @@
           };
           programs = import ./src/programs {
             inherit pkgs inputs lib;
+            config = konductorConfig;
+            inherit (packages) languages;
           };
           devshells = import ./src/devshells {
             inherit
@@ -244,13 +233,14 @@
           };
 
           # Installable package: nix profile install github:braincraftio/konductor
-          # Same composition as the full devshell: fullPackages + neovim + tuios + atuin
+          # Same composition as the full devshell: fullPackages + helix + tuios + rex + atuin
           konductorEnv = pkgs.buildEnv {
             name = "konductor-env";
             paths =
               packages.fullPackages
-              ++ programs.neovim.packages
+              ++ programs.helix.packages
               ++ programs.tuios.packages
+              ++ programs.rex.packages
               ++ konductorConfig.shell.atuin.packages;
             meta.description = "Konductor polyglot development environment";
           };
@@ -277,14 +267,36 @@
           # closure, so bumping one tool does not invalidate other checks.
           # Follows nixpkgs testers.testVersion pattern.
           toolChecks = {
-            nvim =
-              pkgs.runCommand "check-nvim"
+            # The launcher must load the Konductor config.toml and the
+            # languages compiled into the defaults: --health resolves each
+            # configured server and formatter to the wrapped store path.
+            helix =
+              pkgs.runCommand "check-helix"
                 {
-                  nativeBuildInputs = programs.neovim.packages;
+                  nativeBuildInputs = programs.helix.packages;
                   meta.timeout = 60;
                 }
                 ''
-                  nvim --version > /dev/null && touch $out
+                  export HOME="$TMPDIR" XDG_CONFIG_HOME="$TMPDIR/config" \
+                    XDG_DATA_HOME="$TMPDIR/data" XDG_CACHE_HOME="$TMPDIR/cache"
+                  hx --version > /dev/null
+                  hx --health python > python
+                  grep -qF ${lib.getExe konductorConfig.linters.ruff.package} python
+                  hx --health nix > nix
+                  grep -qF ${lib.getExe pkgs.nil} nix
+                  grep -qF ${lib.getExe pkgs.nixd} nix
+                  grep -qF ${lib.getExe konductorConfig.formatters.nixfmt.package} nix
+                  # Debug adapters pinned in upstream's tables.
+                  hx --health go > go
+                  grep -qF ${lib.getExe pkgs.delve} go
+                  hx --health rust > rust
+                  grep -qF ${lib.getExe' pkgs.lldb "lldb-dap"} rust
+                  # The wrapper must point HELIX_RUNTIME at the Konductor
+                  # runtime that carries the theme and Konductor's queries.
+                  grep -aqF ${programs.helix.package.steelix.runtime} \
+                    ${programs.helix.package.steelix}/bin/hx
+                  test -f ${programs.helix.package.steelix.runtime}/themes/catppuccin-frappe.toml
+                  touch $out
                 '';
             # The wrapper must load the Konductor config: every key in
             # konductor.toml is attributed to it, with no local override.
@@ -301,6 +313,27 @@
                   grep -q '^keybindings.leader_key  *konductor.toml$' origin
                   grep -q '^appearance.nvim_navigation  *konductor.toml$' origin
                   grep -q '^startup.session  *konductor.toml$' origin
+                  touch $out
+                '';
+            # The binary starts, both terminfo names resolve from the
+            # package, and the generated completions name the command. The
+            # vendor flake's own checks cover the ELF patching.
+            rex =
+              pkgs.runCommand "check-rex"
+                {
+                  nativeBuildInputs = programs.rex.packages ++ [ pkgs.ncurses ];
+                  meta.timeout = 60;
+                }
+                ''
+                  export HOME="$TMPDIR" XDG_RUNTIME_DIR="$TMPDIR"
+                  rex version > /dev/null
+                  rex --autostart=false server device-policy > /dev/null
+                  TERMINFO_DIRS=${programs.rex.package}/share/terminfo infocmp -1 xterm-rex > /dev/null
+                  TERMINFO_DIRS=${programs.rex.package}/share/terminfo infocmp -1 rex > /dev/null
+                  grep -q 'complete .*rex' ${programs.rex.package}/share/bash-completion/completions/rex
+                  test -s ${programs.rex.package}/share/zsh/site-functions/_rex
+                  test -s ${programs.rex.package}/share/fish/vendor_completions.d/rex.fish
+                  grep -q '^Match exec' ${programs.rex.package}/share/rex/ssh_config.d/50-rex.conf
                   touch $out
                 '';
             git =
@@ -584,8 +617,9 @@
           python-env = sb.packages.pythonEnv;
           pulumi = sb.packages.languages.pulumiPkg.package;
           pulumi-cli = sb.packages.languages.pulumiPkg.cli;
-          trzsz = sb.pkgs.callPackage ./src/packages/trzsz.nix { };
           prettier-plugin-astro = sb.konductorConfig.formatters.prettier.astroPlugin;
+          helix = sb.programs.helix.package;
+          rex = sb.programs.rex.package;
           treefmt = sb.konductorConfig.formatters.treefmt.package;
           shfmt = sb.konductorConfig.formatters.shfmt.package;
           tree = sb.konductorConfig.tree.package;

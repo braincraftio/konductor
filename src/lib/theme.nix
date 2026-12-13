@@ -5,15 +5,12 @@
 # Values verified against catppuccin/palette upstream JSON.
 #
 # Consumers:
-#   src/programs/ttyd/default.nix   — xterm.js ITheme (via .xterm)
 #   src/programs/tuios/default.nix  — focused/unfocused pane border colors
-#   src/overlays/ttyd.nix           — overlay.ts toast colors (via .ui)
-#   src/qcow2/default.nix           — vscode default settings reference
 #
 # Rule: no consumer writes a hex literal for a Catppuccin color.
 # New consumers import this file and reference palette.<name>.
 
-rec {
+{
   flavor = "frappe";
 
   # ===========================================================================
@@ -46,52 +43,5 @@ rec {
     base = "#303446";
     mantle = "#292c3c";
     crust = "#232634";
-  };
-
-  # ===========================================================================
-  # xterm.js ITheme mapping (ttyd, and any future xterm.js embed)
-  # https://xtermjs.org/docs/api/terminal/interfaces/itheme/
-  # ===========================================================================
-  xterm = {
-    # Base colors
-    background = palette.base;
-    foreground = palette.text;
-    cursor = palette.rosewater;
-    cursorAccent = palette.base;
-    selectionBackground = palette.surface2;
-    selectionForeground = palette.text;
-    # ANSI Normal (0-7)
-    black = palette.surface1;
-    inherit (palette)
-      red
-      green
-      yellow
-      blue
-      ;
-    magenta = palette.mauve;
-    cyan = palette.teal;
-    white = palette.subtext1;
-    # ANSI Bright (8-15)
-    brightBlack = palette.surface2;
-    brightRed = palette.red;
-    brightGreen = palette.green;
-    brightYellow = palette.yellow;
-    brightBlue = palette.blue;
-    brightMagenta = palette.pink;
-    brightCyan = palette.sky;
-    brightWhite = palette.text;
-  };
-
-  # ===========================================================================
-  # Semantic UI roles (non-terminal chrome: toasts, popups, inactive states)
-  # ===========================================================================
-  ui = {
-    toastBackground = palette.surface0;
-    toastForeground = palette.text;
-    inactiveForeground = palette.overlay0;
-    inactiveBackground = palette.surface0;
-    activeForeground = palette.text;
-    activeBackground = palette.surface1;
-    accent = palette.mauve;
   };
 }
