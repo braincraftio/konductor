@@ -138,7 +138,12 @@
       # Import overlays
       overlays = import ./src/overlays {
         inherit lib;
-        inherit (inputs) nixpkgs-unstable k0s-nix tuios;
+        inherit (inputs)
+          nixpkgs-unstable
+          k0s-nix
+          tuios
+          rex
+          ;
       };
 
       # Flake source metadata — available at eval time, not runtime

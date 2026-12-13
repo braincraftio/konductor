@@ -518,6 +518,7 @@ submounts
 subshells
 substituters
 subtarget
+superlogical
 Superlogical's
 sworker
 swtpm

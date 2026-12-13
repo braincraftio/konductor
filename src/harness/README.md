@@ -144,6 +144,23 @@ konductor.rtk = {
 };
 ```
 
+## Rex integration
+
+`pkgs.superlogical-rex` (`src/overlays/rex.nix`) runs the pinned `rex skill setup --agent claude` in
+the build sandbox and keeps the `skills/rex` directory it writes. `skill/rex` ships that directory
+as the package-owned `rex` skill in the practitioner scope. Its `SKILL.md` runs the installed `rex`
+for a guide that matches that version. Nothing runs `rex skill setup` against `~/.claude`,
+`~/.agents` or `~/.config/opencode`.
+
+- Claude Code: `settings.nix` adds the two hooks `rex skill setup` writes, with a store path in
+  place of bare `rex`. `SessionStart` runs
+  `rex __internal session-start --agent claude --feature-session-naming=false`, which reports the
+  Rex pane that holds the session (`REX_BLOCK`). `UserPromptSubmit` runs
+  `rex __internal prompt-submit --agent claude`, which names the Rex app the user types from. Both
+  print nothing outside a Rex terminal, time out after 5 seconds, and never block a prompt.
+- OpenCode: the skill only, through the shared catalog. `rex skill setup` installs no OpenCode hook
+  ("OpenCode has no command hooks").
+
 ## OpenCode V2 configuration
 
 `nix build .#opencode` produces the configured CLI wrapper. Its runtime PATH is the full Konductor

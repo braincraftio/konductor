@@ -5,6 +5,7 @@
   nixpkgs-unstable,
   k0s-nix,
   tuios,
+  rex,
   ...
 }:
 
@@ -36,6 +37,10 @@
 
   # tuios terminal multiplexer from the upstream flake input
   (import ./tuios.nix { src = tuios; })
+
+  # Superlogical's Rex with completions and its agent skill
+  # (pkgs.superlogical-rex) from the rex flake input
+  (import ./rex.nix { inherit rex; })
 
   # Pre-built code-server binary (avoids 2-4 hour source build)
   (import ./code-server.nix)

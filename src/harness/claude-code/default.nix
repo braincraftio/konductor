@@ -70,6 +70,7 @@ lib.makeExtensible (
     # .extend on it recomputes settings → settingsDrv → configDirDrv.
     baseSettings = import ./settings.nix {
       inherit lib atuin rtk;
+      rex = pkgs.superlogical-rex;
       inherit (final) statusline;
     };
 

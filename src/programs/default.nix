@@ -33,8 +33,5 @@
   };
   tuios = import ./tuios { inherit pkgs lib; };
   forgejo = import ./forgejo { inherit pkgs lib inputs; };
-  rex = import ./rex {
-    inherit pkgs;
-    inherit (inputs) rex;
-  };
+  rex = import ./rex { inherit pkgs; };
 }

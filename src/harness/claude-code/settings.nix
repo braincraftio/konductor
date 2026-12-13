@@ -17,10 +17,28 @@
   lib,
   statusline,
   atuin,
+  rex,
   rtk ? null,
 }:
 
 let
+  # Rex's agent context, the hooks `rex skill setup --agent claude` writes
+  # with a store path in place of bare rex. SessionStart tells the session
+  # which Rex pane holds it (REX_BLOCK); UserPromptSubmit names the Rex app
+  # the user types from. Both print nothing outside a Rex terminal, and a
+  # failure never blocks a prompt.
+  rexHook = event: [
+    {
+      hooks = [
+        {
+          type = "command";
+          command = "${lib.getExe rex} __internal ${event} 2>/dev/null || true";
+          timeout = 5;
+        }
+      ];
+    }
+  ];
+
   # `rtk hook claude` returns updatedInput (`git status` → `rtk git status`)
   # under Claude Code's own permission rules, read from CLAUDE_CONFIG_DIR.
   # Separate matcher group after Atuin's; Atuin pairs PreToolUse/PostToolUse
@@ -164,11 +182,14 @@ in
     command = "${statusline}/bin/claude-statusline";
   };
 
-  # ── Atuin agent-command capture (user tier, so it applies in every repo). ──
+  # ── Atuin agent-command capture and Rex context (user tier, so they apply
+  # in every repo). ──
   hooks = {
     PreToolUse = atuinHook ++ rtkHook;
     PostToolUse = atuinHook ++ rtkPostHook;
     PostToolUseFailure = atuinHook;
+    SessionStart = rexHook "session-start --agent claude --feature-session-naming=false";
+    UserPromptSubmit = rexHook "prompt-submit --agent claude";
   };
 
   # ── Permissions (security surface, defined in permissions.nix) ──
