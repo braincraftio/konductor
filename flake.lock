@@ -550,11 +550,11 @@
     "rex-hx": {
       "flake": false,
       "locked": {
-        "lastModified": 1796466494,
-        "narHash": "sha256-WT3HVd8gkBUhxYlCRa6da2QpR0CQdJ1H3dq9xk7v8Kk=",
+        "lastModified": 1797188517,
+        "narHash": "sha256-clKGMGS2QXLd6hBW5c1nXqIDcFlJd3jHKY7pZC6Bir8=",
         "owner": "sesameos",
         "repo": "rex-hx",
-        "rev": "83892b707190f4eb008ee30751fbf43f78a01cfc",
+        "rev": "afa7b2da07d7d658567b393baeb25001f0ecd290",
         "type": "github"
       },
       "original": {
