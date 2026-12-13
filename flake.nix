@@ -99,6 +99,16 @@
       flake = false;
     };
 
+    # rex-hx: Helix (Steel) integration for Rex panes, runner and agent relay,
+    # plus its Rex-side Lua module. The sesameos fork carries Konductor's
+    # fixes ahead of upstream schlich/rex-hx and follows Rex's API revisions.
+    # src/programs/helix/plugins/default.nix builds it as the rex-hx cog.
+    # Update: nix flake update rex-hx
+    rex-hx = {
+      url = "github:sesameos/rex-hx";
+      flake = false;
+    };
+
     # Superlogical's Rex flake: the prebuilt rex binary, its NixOS module and
     # its home-manager module. The preview channel tracks Rex's newest release
     # line. flake.lock records the immutable per-release tarball the channel

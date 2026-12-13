@@ -98,13 +98,40 @@
                    (x ":oil-cut")
                    (p ":oil-paste")
                    (c ":oil-clipboard-clear")))
+             ;; space x drives Rex through rex-hx: the runner pane, the
+             ;; coding agent pane, zoom and splits. Outside a Rex pane each
+             ;; entry reports that REX_BLOCK is unset.
+             (x (o ":rex-runner-open")
+                (l ":rex-runner-send-line")
+                (s ":rex-runner-send-selection")
+                (c ":rex-runner-send-command")
+                (f ":rex-runner-send-file")
+                (g ":rex-runner-focus")
+                (k ":rex-runner-clear")
+                (q ":rex-runner-kill")
+                (r ":rex-relay-ref")
+                (R ":rex-relay-ref-focus")
+                (v ":rex-relay-selection")
+                (V ":rex-relay-selection-focus")
+                (y ":rex-relay-yank-ref")
+                (z ":rex-zoom")
+                ("|" ":rex-split-right")
+                ("-" ":rex-split-below")
+                (h ":rex-health"))
              ;; space , holds configuration and help.
              ("," (c ":konductor-config-open")
                   (r ":konductor-config-reload")
                   (h ":konductor-toggle-picker-hidden")
                   (i ":konductor-toggle-picker-ignored")
                   (d ":konductor-yank-diagnostic")
-                  (k ":konductor-splash")))))))
+                  (k ":konductor-splash"))))
+            (select
+             (space
+              (x (s ":rex-runner-send-selection")
+                 (r ":rex-relay-ref")
+                 (v ":rex-relay-selection")
+                 (V ":rex-relay-selection-focus")
+                 (y ":rex-relay-yank-ref")))))))
 
 ;; The splash shows on a start with no file open. The callback runs after the
 ;; editor creates its initial scratch buffer.

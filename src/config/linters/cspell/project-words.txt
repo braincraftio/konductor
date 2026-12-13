@@ -473,12 +473,14 @@ saddr
 sandboxing
 sanjulaganepola
 scls
+schlich
 scontroller
 scopecreep
 scopeline
 scrolloff
 secp
 serverscom
+sesameos
 sgdisk
 shellinteg
 shescape

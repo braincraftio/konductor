@@ -22,10 +22,48 @@
   pkgs,
   lib,
   src,
+  rexHxSrc,
 }:
 
 let
   helixPlugins = pkgs.callPackage "${src}/pkgs" { };
+
+  # rex-hx drives Rex from Helix: pane focus at the editor edge, runner pane,
+  # agent relay and health. The cog root holds rex.scm and rex/, so
+  # (require "rex-hx/rex.scm") resolves its relative rex/*.scm requires. The
+  # Rex-side module rex/rex-hx.lua ships beside the Steel files at
+  # passthru.luaModule. The check runs the repository's tests/run.sh with the
+  # rex Konductor ships on PATH, so `rex config check` validates rex-hx.lua
+  # against the pinned Rex instead of being skipped.
+  rexHx = helixPlugins.buildHelixPlugin {
+    pname = "rex-hx";
+    version = "0.1.0-unstable-${builtins.substring 0 8 (rexHxSrc.lastModifiedDate or "19700101")}";
+    src = rexHxSrc;
+
+    doSteelCheck = true;
+    nativeCheckInputs = [
+      pkgs.lua
+      pkgs.superlogical-rex
+    ];
+    checkPhase = ''
+      runHook preCheck
+      export HOME="$TMPDIR" STEEL_HOME="$TMPDIR/steel" XDG_CONFIG_HOME="$TMPDIR/config"
+      bash tests/run.sh
+      runHook postCheck
+    '';
+
+    postInstall = ''
+      install -Dm 644 rex/rex-hx.lua "$out/rex/rex-hx.lua"
+    '';
+
+    passthru.luaModule = "rex/rex-hx.lua";
+
+    meta = {
+      description = "Helix (Steel) integration for the Rex terminal workspace";
+      homepage = "https://github.com/sesameos/rex-hx";
+      license = lib.licenses.mit;
+    };
+  };
 
   # helix-file-watcher builds from helix-plugins-nix's pin 8cd0726 with
   # steel-core re-pinned to 24cd215, the revision nixpkgs steelix
@@ -122,6 +160,12 @@ let
       plugin = helixFileWatcher;
       require = "helix-file-watcher/file-watcher.scm";
     }
+    # rex-hx provides the Rex commands under space x and the Rex branch of
+    # konductor/navigator.scm.
+    {
+      plugin = rexHx;
+      require = "rex-hx/rex.scm";
+    }
   ];
 
   cogName = plugin: plugin.passthru.cogName;
@@ -165,7 +209,12 @@ let
   };
 in
 {
-  inherit cogs native helixPlugins;
+  inherit
+    cogs
+    native
+    helixPlugins
+    rexHx
+    ;
   plugins = closure;
   requires = map (entry: entry.require) enabled;
 }

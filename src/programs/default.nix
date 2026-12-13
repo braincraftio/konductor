@@ -30,6 +30,7 @@
       ;
     catppuccinSources = inputs.catppuccin.packages.${pkgs.stdenv.hostPlatform.system};
     helixPluginsSrc = inputs.helix-plugins;
+    rexHxSrc = inputs.rex-hx;
   };
   tuios = import ./tuios { inherit pkgs lib; };
   forgejo = import ./forgejo { inherit pkgs lib inputs; };

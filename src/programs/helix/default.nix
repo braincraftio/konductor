@@ -35,17 +35,21 @@
   languages,
   catppuccinSources,
   helixPluginsSrc,
+  rexHxSrc,
 }:
 
 let
   toml = pkgs.formats.toml { };
 
   plugins = import ./plugins {
-    inherit pkgs lib;
+    inherit pkgs lib rexHxSrc;
     src = helixPluginsSrc;
   };
 
   # init.scm lists the plugin requires first and the Konductor body after.
+  # rex-hx resolves rex from REX_BIN_DIR, which Rex sets in every block to the
+  # binary of the server that runs it, so Helix never pins a rex of another
+  # version than its server.
   initFile = pkgs.writeText "init.scm" (
     lib.concatMapStrings (path: ''
       (require "${path}")
