@@ -9,13 +9,21 @@
   theme = "catppuccin-frappe";
 
   # steel/init.scm binds every Konductor command so each menu entry carries its
-  # ;;@doc label. config.toml keeps only bindings the Steel keymap macro cannot
-  # express: key sequences and multi-command bindings of built-in commands.
+  # ;;@doc label. config.toml keeps the bindings to built-in commands, which
+  # carry Helix's own labels, and merges them into Helix's default keymap.
   keys = {
     # jk leaves insert mode.
     insert.j.k = "normal_mode";
 
     normal = {
+      # H and L cycle buffers, as Shift-h and Shift-l did under Neovim's
+      # bufferline. Helix leaves both unbound; J and K keep Helix's join and
+      # keep-selections. [b and ]b join Helix's other bracket motions.
+      H = "goto_previous_buffer";
+      L = "goto_next_buffer";
+      "[".b = "goto_previous_buffer";
+      "]".b = "goto_next_buffer";
+
       # Alt-j and Alt-k move the selected lines down and up.
       "A-j" = [
         "extend_to_line_bounds"
