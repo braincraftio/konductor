@@ -21,10 +21,6 @@
   # k0sctl tip-of-spear pin (ahead of both nixpkgs channels)
   (import ./k0s.nix)
 
-  # atuin 18.24.5, transitional until locked nixpkgs ships >= 18.24.5;
-  # removal procedure in ./atuin.nix. Do not bump.
-  (import ./atuin.nix)
-
   # flakehub-push — FlakeHub publisher pinned to the publish-flake action SHA
   (import ./flakehub-push.nix)
 

@@ -79,9 +79,8 @@ wheels) are refreshed by `nix run .#update-artifacts`, which prefetches every pl
 from one host; prettier-plugin-astro by `nix run .#update-prettier-astro-lock`. Every updater runs;
 the task fails if any failed.
 
-`atuin` is not updated here: its record is a transitional pin (`src/overlays/atuin.nix`) that is
-never bumped. A newer atuin arrives through a nixpkgs lock update, after which the overlay is
-removed by the procedure in that file.
+`atuin` has no record here: Konductor consumes the locked nixpkgs atuin, so a newer atuin arrives
+through `update:inputs`.
 
 ```sh {"name":"update:releases","excludeFromRunAll":"true","tag":"type:entry,scope:ci"}
 set -euo pipefail

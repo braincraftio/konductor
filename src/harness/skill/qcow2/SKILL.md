@@ -21,26 +21,32 @@ cloud-init dynamic users.
 - Home-dir population + chown happens in **cloud-init runcmd at boot**, not profile.d (profile.d
   runs at interactive login — too late for systemd user services that start at boot via linger).
 - systemd user services need their `ReadWritePaths` target dirs to exist BEFORE the mount namespace
-  is set up; a oneshot `*-dirs` service (no ProtectHome) runs `mkdir -p` first. `ExecStartPre` can't
-  do this — it runs inside the namespace.
+  is set up. `ExecStartPre` can't create them — it runs inside the namespace. For open-sesame,
+  `services.open-sesame.userDaemons` creates them with `systemd.user.tmpfiles.rules` (0700) for
+  every user.
+- **Open Sesame** comes from its own NixOS module (`services.open-sesame`): the package's shipped
+  user units, enabled for built-in and cloud-init users alike. The image defines no open-sesame unit
+  of its own. The storage helper is on by default and holds each account's audit history; the
+  package grants an account's own enrollment by default, so the image sets no polkit rule.
 
 ## Common failures
 
 - **EACCES on ~~/.config/~~/.cache** — skel shipped symlinks instead of real files.
 - **exit 226/NAMESPACE** — `ReadWritePaths` dir missing at namespace setup.
-- **exit 203/EXEC** — wrong binary name (nix package name ≠ deb name; e.g. `daemon-launcher` not
-  `launcher`).
-- **"Service has no ExecStart="** — setting only `wantedBy` generates an empty unit shadowing the
-  package's. Either provide a full definition or rely on the package unit + `wantedBy` enablement,
-  not a partial override.
+- **exit 203/EXEC** — a unit names a binary the package does not ship. The open-sesame binaries are
+  `sesame` and `sesame-daemon-*`; use the package's units, which name them.
+- **"Service has no ExecStart="** — `systemd.user.services.<name>.wantedBy` alone generates an empty
+  unit shadowing the package's. Enable a package unit with a `systemd.user.units.<name>` entry of
+  empty text and `wantedBy`, as the open-sesame module does.
 - **UID conflict on deploy** — build host user leaked into the sealed image. Build cloud-init must
   use the declarative NixOS user (kc2admin), never create `$USER`.
 
 ## Workflow
 
 1. Build via the runme pipeline (`docs/ci/build.md`), not ad-hoc nix-build.
-2. After image changes touching users/services, verify on a live VM: dirs oneshot runs first →
-   namespace setup succeeds → services active.
+2. After image changes touching users/services, verify on a live VM: user tmpfiles create the dirs →
+   namespace setup succeeds → services active
+   (`systemctl --user status open-sesame-headless.target`).
 3. Image cleaning (`_img-clean`) cannot undo declarative NixOS state — fix the source (cloud-init /
    nix config), not the sealed image.
 

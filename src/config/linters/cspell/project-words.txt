@@ -387,6 +387,8 @@ macchina
 macvlan
 macvtap
 magick
+makeaci
+makeapi
 mapleader
 maplocalleader
 masq
@@ -523,6 +525,7 @@ pkinit
 plaintex
 pname
 pnet
+polkit
 pollin
 porcelain
 posthook
@@ -539,6 +542,7 @@ prio
 procps
 projv
 propo
+proxymech
 pubconf
 pulumi
 pulumictl

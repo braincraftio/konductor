@@ -79,7 +79,6 @@ let
       nixos = { channel = "${channel}"; stateVersion = "${versions.nixos.stateVersion}"; };
       languages = {
     ${indent "    " languagesBody}  };
-      atuin = { version = "${versions.atuin.version}"; hash = "sha256-..."; cargoHash = "sha256-..."; };
       kubernetes.k0s.version = "${k0s}";
     }
     ```

@@ -103,8 +103,8 @@
         '';
         package = lib.mkOption {
           type = lib.types.package;
-          default = pkgs.rtk.overrideAttrs { buildNoDefaultFeatures = true; };
-          defaultText = lib.literalExpression "pkgs.rtk.overrideAttrs { buildNoDefaultFeatures = true; }";
+          default = pkgs.rtk;
+          defaultText = lib.literalExpression "pkgs.rtk";
           description = "rtk build. The default is the Apache-2.0 edition without the BUSL-1.1 rtk-engine.";
         };
         settings = lib.mkOption {
@@ -118,8 +118,9 @@
           PostToolUse `rtk hook claude` group (Bash, Read, Grep, Glob, WebFetch,
           WebSearch) after Atuin's. The model reads condensed tool output; Atuin
           output capture keeps raw Bash output. Requires an rtk-engine build
-          (BUSL-1.1), e.g. konductor.rtk.package = pkgs.rtk; evaluation fails on
-          the Apache-only default
+          (BUSL-1.1, unfree): konductor.rtk.package =
+          pkgs.rtk.override { withEngine = true; }; evaluation fails on the
+          Apache-only default
         '';
       };
       claude-code.settings = lib.mkOption {

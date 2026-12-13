@@ -114,10 +114,10 @@ konductor.atuin.sync = {
 ## rtk integration (opt-in)
 
 `konductor.rtk.enable` (home-manager, NixOS, nix-darwin) adds rtk command rewriting; `package`
-defaults to the Apache-2.0 build (`buildNoDefaultFeatures`, no BUSL `rtk-engine`), `settings` merges
-over `src/config/shell/rtk.nix` defaults: recall store disabled, telemetry off, no Pro hint, hook
-warning suppressed. Home-manager writes `~/.config/rtk/config.toml`; harness wrappers export the
-matching `RTK_*` kill switches. Nothing runs `rtk init`.
+defaults to `pkgs.rtk`, the Apache-2.0 build (no BUSL `rtk-engine`), `settings` merges over
+`src/config/shell/rtk.nix` defaults: recall store disabled, telemetry off, no Pro hint, hook warning
+suppressed. Home-manager writes `~/.config/rtk/config.toml`; harness wrappers export the matching
+`RTK_*` kill switches. Nothing runs `rtk init`.
 
 - Claude Code: `rtk hook claude` is a second `PreToolUse` group after Atuin's. Atuin records the
   command as the agent wrote it; rtk's rewrite runs. rtk reads Claude rules from
@@ -132,14 +132,15 @@ matching `RTK_*` kill switches. Nothing runs `rtk init`.
 `konductor.rtk.posthook.enable` (off by default) adds PostToolUse output compression in Claude Code.
 Home-manager writes `~/.config/rtk/pipeline.toml` with `extends = "rtk:posthook"`, and
 `settings.nix` adds a `PostToolUse` group running `rtk hook claude` after Atuin's, matching
-`^(Bash|Read|Grep|Glob|WebFetch|WebSearch)$` (what `rtk init -g` writes for that pipeline). The
-model reads condensed tool output; Atuin output capture still holds raw Bash output. The engine is
-BUSL-1.1, so evaluation fails unless `package` is an engine build:
+`^(Bash|Read|Grep|Glob|WebFetch|WebSearch)$` (rtk's `claude_matcher` tools, anchored). The model
+reads condensed tool output; Atuin output capture still holds raw Bash output. The engine is
+BUSL-1.1, so evaluation fails unless `package` is an engine build, which is unfree and needs
+`allowUnfree`:
 
 ```nix
 konductor.rtk = {
   enable = true;
-  package = pkgs.rtk;
+  package = pkgs.rtk.override { withEngine = true; };
   posthook.enable = true;
 };
 ```
