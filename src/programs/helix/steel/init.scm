@@ -9,6 +9,25 @@
 (require (only-in "helix/misc.scm" enqueue-thread-local-callback))
 (require (only-in "helix/keymaps.scm" keymap))
 (require "konductor/splash.scm")
+(require "konductor/navigator.scm")
+
+;; tuios hands Ctrl-h/j/k/l to this pane once Helix announces itself, and
+;; again after focus returns to the terminal. An enqueued callback runs only
+;; when the event loop next wakes, which is the first keypress, so the
+;; announcement and the navigation keys load synchronously here. They are
+;; direct keys with no menu entry, so the doc race below does not apply.
+(konductor-navigator-announce)
+(register-hook! "terminal-focus-gained" konductor-navigator-announce)
+;; Insert mode keeps Helix's own Ctrl-h/j/k editing keys.
+(keymap (global)
+        (normal (C-h ":konductor-navigate-left")
+                (C-j ":konductor-navigate-down")
+                (C-k ":konductor-navigate-up")
+                (C-l ":konductor-navigate-right"))
+        (select (C-h ":konductor-navigate-left")
+                (C-j ":konductor-navigate-down")
+                (C-k ":konductor-navigate-up")
+                (C-l ":konductor-navigate-right")))
 
 ;; helix-file-watcher reloads buffers whose files change on disk without a
 ;; Helix write. The default 2000 ms delay lets Helix finish its own writes.
