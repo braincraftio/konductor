@@ -23,13 +23,26 @@
 
 (require (prefix-in helix.static. "helix/static.scm"))
 (require (prefix-in helix.editor. "helix/editor.scm"))
-(require (only-in "rex-hx/rex.scm" in-rex? rex-focus-left rex-focus-down rex-focus-up rex-focus-right))
+(require (only-in "rex-hx/rex.scm"
+                  in-rex?
+                  rex-focus-left
+                  rex-focus-down
+                  rex-focus-up
+                  rex-focus-right
+                  rex-swap-left
+                  rex-swap-down
+                  rex-swap-up
+                  rex-swap-right))
 
 (provide konductor-navigator-announce
          konductor-navigate-left
          konductor-navigate-down
          konductor-navigate-up
-         konductor-navigate-right)
+         konductor-navigate-right
+         konductor-swap-left
+         konductor-swap-down
+         konductor-swap-up
+         konductor-swap-right)
 
 (define (navigator-send command value)
   (define port (stdout))
@@ -71,3 +84,32 @@
 ;; Focus the split to the right, or the Rex or tuios pane to the right at the edge
 (define (konductor-navigate-right)
   (navigate rex-focus-right helix.static.jump_view_right "right"))
+
+;; Swap follows the same rule as focus. Helix's window mode binds H/J/K/L to
+;; swap_view_*; inside Rex, rex-hx swaps the Helix split and, when the split
+;; area does not move, swaps the Rex pane in that direction. tuios has no
+;; swap message, so outside Rex the keys swap Helix splits only.
+(define (swap rex-step helix-swap)
+  (if (in-rex?)
+      (rex-step)
+      (helix-swap)))
+
+;;@doc
+;; Swap with the split to the left, or with the Rex pane to the left at the edge
+(define (konductor-swap-left)
+  (swap rex-swap-left helix.static.swap_view_left))
+
+;;@doc
+;; Swap with the split below, or with the Rex pane below at the edge
+(define (konductor-swap-down)
+  (swap rex-swap-down helix.static.swap_view_down))
+
+;;@doc
+;; Swap with the split above, or with the Rex pane above at the edge
+(define (konductor-swap-up)
+  (swap rex-swap-up helix.static.swap_view_up))
+
+;;@doc
+;; Swap with the split to the right, or with the Rex pane to the right at the edge
+(define (konductor-swap-right)
+  (swap rex-swap-right helix.static.swap_view_right))

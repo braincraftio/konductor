@@ -349,6 +349,11 @@
                   test -s ${programs.rex.package}/share/zsh/site-functions/_rex
                   test -s ${programs.rex.package}/share/fish/vendor_completions.d/rex.fish
                   grep -q '^Match exec' ${programs.rex.package}/share/rex/ssh_config.d/50-rex.conf
+                  # Konductor's layered init loads rex-hx's four focus bindings
+                  # and its three actions without errors (exit 1 on an error).
+                  rex config check ${programs.rex.init} > init-check
+                  grep -q '^bindings: 4$' init-check
+                  grep -q '^actions: 3$' init-check
                   touch $out
                 '';
             git =

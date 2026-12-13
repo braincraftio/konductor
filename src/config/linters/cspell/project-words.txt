@@ -107,6 +107,7 @@ dockerfiles
 dockerfmt
 docstrings
 docsy
+dofile
 dogfooding
 dosfstools
 dotgit

@@ -63,7 +63,16 @@
             (pageup ":page-up-smooth")
             (pagedown ":page-down-smooth")
             (C-p ":previously")
+            ;; Window mode H/J/K/L swap splits, and the Rex pane at the edge.
+            (C-w (H ":konductor-swap-left")
+                 (J ":konductor-swap-down")
+                 (K ":konductor-swap-up")
+                 (L ":konductor-swap-right"))
             (space
+             (w (H ":konductor-swap-left")
+                (J ":konductor-swap-down")
+                (K ":konductor-swap-up")
+                (L ":konductor-swap-right"))
              (e ":forest-open")
              (E "file_explorer")
              (t ":trail-open")

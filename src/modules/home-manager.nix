@@ -17,6 +17,14 @@
 #                                elsewhere, which installs no binary or entry
 #   konductor.rex.server.enable  services.rex: the personal server as a
 #                                systemd user service, Linux only
+#   konductor.rex.helix.enable   with the server: REX_CONFIG names
+#                                Konductor's layered init, which loads
+#                                rex-hx (Ctrl-h/j/k/l between Rex panes and
+#                                Helix) and then ~/.config/rex/init.lua; the
+#                                account's file stays its own
+#   konductor.rex.helix.settings rex-hx setup{} options (move, resize,
+#                                close, editor_names, wrap, …)
+# services.rex.environment.REX_CONFIG set by the account replaces Konductor's.
 #
 # Usage in consumer flake.nix:
 #   inputs.konductor.url = "github:braincraftio/konductor";
@@ -107,6 +115,35 @@ in
         off on a host whose distro package provides rex.socket and
         rex.service; this unit would shadow them
       '';
+      helix = {
+        enable = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = ''
+            Whether Konductor's Rex configuration loads rex-hx, so Ctrl-h/j/k/l
+            pass to a Helix pane and move Rex focus from every other pane. The
+            configuration reaches the server that konductor.rex.server.enable
+            runs, and loads ~/.config/rex/init.lua after Konductor's bindings,
+            so that file can rebind or unbind them.
+          '';
+        };
+        settings = lib.mkOption {
+          type = lib.types.attrsOf lib.types.anything;
+          default = { };
+          example = lib.literalExpression ''
+            {
+              move = true;
+              resize = true;
+              close = "alt+w";
+            }
+          '';
+          description = ''
+            Options for rex-hx's setup() in rex/rex-hx.lua: focus, move, resize
+            and close keys, wrap, prevent_zoom_exit, resize_amount,
+            editor_names and ps_fallback. Rendered with lib.generators.toLua.
+          '';
+        };
+      };
     };
   };
 
@@ -126,7 +163,17 @@ in
       }
     ];
 
-    services.rex.enable = cfg.rex.server.enable;
+    services.rex = {
+      inherit (cfg.rex.server) enable;
+      environment.REX_CONFIG = lib.mkDefault (
+        toString (
+          programs.rex.mkInit {
+            helix = cfg.rex.helix.enable;
+            inherit (cfg.rex.helix) settings;
+          }
+        )
+      );
+    };
 
     home = {
       # Full devshell packages (SSOT: packages/default.nix fullPackages)

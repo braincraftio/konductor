@@ -24,6 +24,7 @@
         "space t   recent projects         space v   version control"
         "space u   display toggles         space ,   config and help"
         "space o   files as a buffer       jk        leave insert mode"
+        "space x   Rex runner and agent    C-h/j/k/l splits, then panes"
         ":tutor    learn Helix in ten minutes"))
 
 (define banner-width 78)

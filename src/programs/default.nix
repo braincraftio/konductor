@@ -10,7 +10,8 @@
 # config is src/config with the wrapped formatters, linters and language
 # servers that Helix runs. languages is src/packages/languages.nix as the
 # caller's src/packages composes it, so a consumer's extraPythonPackages reach
-# pyright.
+# pyright. rex takes the rex-hx build from helix, so the Rex-side Lua and the
+# Helix-side cog come from one derivation.
 
 {
   pkgs,
@@ -20,7 +21,7 @@
   languages,
 }:
 
-{
+let
   helix = import ./helix {
     inherit
       pkgs
@@ -32,7 +33,13 @@
     helixPluginsSrc = inputs.helix-plugins;
     rexHxSrc = inputs.rex-hx;
   };
+in
+{
+  inherit helix;
   tuios = import ./tuios { inherit pkgs lib; };
   forgejo = import ./forgejo { inherit pkgs lib inputs; };
-  rex = import ./rex { inherit pkgs; };
+  rex = import ./rex {
+    inherit pkgs lib;
+    inherit (helix.package.plugins) rexHx;
+  };
 }

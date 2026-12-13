@@ -1605,11 +1605,15 @@ let
           # a user unit a PATH of coreutils and systemd only, and the server's
           # terminals inherit it, so PATH names the system profile as
           # konductor-tuios does. The later Environment= line wins.
+          # REX_CONFIG names Konductor's layered init (src/programs/rex), which
+          # loads rex-hx and then the account's own ~/.config/rex/init.lua. An
+          # account replaces it with `systemctl --user edit rex`.
           rex = {
             unitConfig = builtins.removeAttrs rexUserUnit.Unit [ "X-SwitchMethod" ];
             serviceConfig = rexUserUnit.Service // {
               Environment = rexUserUnit.Service.Environment ++ [
                 "PATH=/run/wrappers/bin:/run/current-system/sw/bin"
+                "REX_CONFIG=${programs.rex.init}"
               ];
             };
             wantedBy = rexUserUnit.Install.WantedBy;
