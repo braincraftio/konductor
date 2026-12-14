@@ -1,0 +1,125 @@
+From fd250ad05ea5416a27d25fdd3cd34b970c772be6 Mon Sep 17 00:00:00 2001
+From: usrbinkat <usrbinkat@braincraft.io>
+Date: Sun, 13 Dec 2026 18:03:26 -0800
+Subject: [PATCH] build(deps): pin steel to sesameos/steel 0a4cd34
+
+sesameos/steel 0a4cd34cc785c2902c97780b618eb270899f9081 is 24cd215
+plus the fix for a deadlock between two threads writing globals
+concurrently: each global write now holds the heap lock, acquired
+through enter_safepoint, for the whole stop-the-world section, so a
+thread waiting to coordinate has its context published.
+
+Cargo.toml:
+- workspace steel-core: git mattwparas/steel (default branch) ->
+  sesameos/steel rev 0a4cd34; features unchanged
+  (anyhow, dylibs, sync, biased, imbl)
+
+helix-term/Cargo.toml:
+- steel-doc: git mattwparas/steel -> sesameos/steel rev 0a4cd34
+
+Cargo.lock:
+- steel-core, steel-derive, steel-doc, steel-gen, steel-parser,
+  steel-quickscope, steel-rc: source mattwparas/steel 24cd215 ->
+  sesameos/steel 0a4cd34; versions unchanged
+---
+ Cargo.lock            | 14 +++++++-------
+ Cargo.toml            |  2 +-
+ helix-term/Cargo.toml |  2 +-
+ 3 files changed, 9 insertions(+), 9 deletions(-)
+
+diff --git a/Cargo.lock b/Cargo.lock
+index c90feaab..f808d43a 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -3635,7 +3635,7 @@ checksum = "a2eb9349b6444b326872e140eb1cf5e7c522154d69e7a0ffb0fb81c06b37543f"
+ [[package]]
+ name = "steel-core"
+ version = "0.8.3"
+-source = "git+https://github.com/mattwparas/steel.git#24cd21598c091fb88bc10a6375a1ded25e677c37"
++source = "git+https://github.com/sesameos/steel.git?rev=0a4cd34cc785c2902c97780b618eb270899f9081#0a4cd34cc785c2902c97780b618eb270899f9081"
+ dependencies = [
+  "abi_stable",
+  "anyhow",
+@@ -3694,7 +3694,7 @@ dependencies = [
+ [[package]]
+ name = "steel-derive"
+ version = "0.8.3"
+-source = "git+https://github.com/mattwparas/steel.git#24cd21598c091fb88bc10a6375a1ded25e677c37"
++source = "git+https://github.com/sesameos/steel.git?rev=0a4cd34cc785c2902c97780b618eb270899f9081#0a4cd34cc785c2902c97780b618eb270899f9081"
+ dependencies = [
+  "proc-macro2",
+  "quote",
+@@ -3704,7 +3704,7 @@ dependencies = [
+ [[package]]
+ name = "steel-doc"
+ version = "0.8.3"
+-source = "git+https://github.com/mattwparas/steel.git#24cd21598c091fb88bc10a6375a1ded25e677c37"
++source = "git+https://github.com/sesameos/steel.git?rev=0a4cd34cc785c2902c97780b618eb270899f9081#0a4cd34cc785c2902c97780b618eb270899f9081"
+ dependencies = [
+  "steel-core",
+ ]
+@@ -3712,7 +3712,7 @@ dependencies = [
+ [[package]]
+ name = "steel-gen"
+ version = "0.8.3"
+-source = "git+https://github.com/mattwparas/steel.git#24cd21598c091fb88bc10a6375a1ded25e677c37"
++source = "git+https://github.com/sesameos/steel.git?rev=0a4cd34cc785c2902c97780b618eb270899f9081#0a4cd34cc785c2902c97780b618eb270899f9081"
+ dependencies = [
+  "codegen",
+  "serde",
+@@ -3736,7 +3736,7 @@ dependencies = [
+ [[package]]
+ name = "steel-parser"
+ version = "0.8.3"
+-source = "git+https://github.com/mattwparas/steel.git#24cd21598c091fb88bc10a6375a1ded25e677c37"
++source = "git+https://github.com/sesameos/steel.git?rev=0a4cd34cc785c2902c97780b618eb270899f9081#0a4cd34cc785c2902c97780b618eb270899f9081"
+ dependencies = [
+  "compact_str",
+  "dashmap",
+@@ -3757,7 +3757,7 @@ dependencies = [
+ [[package]]
+ name = "steel-quickscope"
+ version = "0.3.3"
+-source = "git+https://github.com/mattwparas/steel.git#24cd21598c091fb88bc10a6375a1ded25e677c37"
++source = "git+https://github.com/sesameos/steel.git?rev=0a4cd34cc785c2902c97780b618eb270899f9081#0a4cd34cc785c2902c97780b618eb270899f9081"
+ dependencies = [
+  "indexmap 2.14.0",
+  "rustc-hash",
+@@ -3767,7 +3767,7 @@ dependencies = [
+ [[package]]
+ name = "steel-rc"
+ version = "0.8.3"
+-source = "git+https://github.com/mattwparas/steel.git#24cd21598c091fb88bc10a6375a1ded25e677c37"
++source = "git+https://github.com/sesameos/steel.git?rev=0a4cd34cc785c2902c97780b618eb270899f9081#0a4cd34cc785c2902c97780b618eb270899f9081"
+ dependencies = [
+  "dashmap",
+  "parking_lot",
+diff --git a/Cargo.toml b/Cargo.toml
+index 461411e8..e94278d8 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -40,7 +40,7 @@ package.helix-term.opt-level = 2
+ [workspace.dependencies]
+ tree-house = { version = "0.4", default-features = false }
+ nucleo = "0.5.0"
+-steel-core = { git = "https://github.com/mattwparas/steel.git", features = ["anyhow", "dylibs", "sync", "biased", "imbl"] }
++steel-core = { git = "https://github.com/sesameos/steel.git", rev = "0a4cd34cc785c2902c97780b618eb270899f9081", features = ["anyhow", "dylibs", "sync", "biased", "imbl"] }
+ slotmap = "1.1.1"
+ thiserror = "2.0"
+ tempfile = "3.27.0"
+diff --git a/helix-term/Cargo.toml b/helix-term/Cargo.toml
+index bb4f114d..9757df42 100644
+--- a/helix-term/Cargo.toml
++++ b/helix-term/Cargo.toml
+@@ -88,7 +88,7 @@ serde = { version = "1.0", features = ["derive"] }
+ 
+ # plugin support
+ steel-core = { workspace = true, optional = true }
+-steel-doc = { git = "https://github.com/mattwparas/steel.git", optional = true }
++steel-doc = { git = "https://github.com/sesameos/steel.git", rev = "0a4cd34cc785c2902c97780b618eb270899f9081", optional = true }
+ 
+ globset = "0.4.16"
+ dashmap = "6.2"
+-- 
+2.56.0
+

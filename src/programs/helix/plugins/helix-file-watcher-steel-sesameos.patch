@@ -1,0 +1,117 @@
+From 9a5c55e149ffc3ef1faed61346a9cb7bf788a544 Mon Sep 17 00:00:00 2001
+From: usrbinkat <usrbinkat@braincraft.io>
+Date: Sun, 13 Dec 2026 18:03:26 -0800
+Subject: [PATCH] build(deps): pin steel-core to sesameos/steel 0a4cd34
+
+Native Steel dylibs load only when built against the same steel the
+editor embeds (abi_stable FFI). Konductor's steelix builds against
+sesameos/steel 0a4cd34cc785c2902c97780b618eb270899f9081, which is
+24cd215 plus the global-write safepoint deadlock fix
+(fix/safepoint-global-write-deadlock).
+
+Cargo.toml:
+- steel-core: git mattwparas/steel rev 24cd215 -> sesameos/steel
+  rev 0a4cd34
+
+Cargo.lock (cargo update -p steel-core):
+- steel-core, steel-derive, steel-gen, steel-parser,
+  steel-quickscope: source mattwparas/steel 24cd215 ->
+  sesameos/steel 0a4cd34; versions unchanged
+- windows-sys 0.60.2 -> 0.61.2 for errno, rustix, winapi-util
+  (Windows targets only)
+---
+ Cargo.lock | 16 ++++++++--------
+ Cargo.toml |  2 +-
+ 2 files changed, 9 insertions(+), 9 deletions(-)
+
+diff --git a/Cargo.lock b/Cargo.lock
+index c7a4436..d2b4d75 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -374,7 +374,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb"
+ dependencies = [
+  "libc",
+- "windows-sys 0.60.2",
++ "windows-sys 0.61.2",
+ ]
+ 
+ [[package]]
+@@ -1141,7 +1141,7 @@ dependencies = [
+  "errno",
+  "libc",
+  "linux-raw-sys",
+- "windows-sys 0.60.2",
++ "windows-sys 0.61.2",
+ ]
+ 
+ [[package]]
+@@ -1272,7 +1272,7 @@ checksum = "a2eb9349b6444b326872e140eb1cf5e7c522154d69e7a0ffb0fb81c06b37543f"
+ [[package]]
+ name = "steel-core"
+ version = "0.8.3"
+-source = "git+https://github.com/mattwparas/steel.git?rev=24cd21598c091fb88bc10a6375a1ded25e677c37#24cd21598c091fb88bc10a6375a1ded25e677c37"
++source = "git+https://github.com/sesameos/steel.git?rev=0a4cd34cc785c2902c97780b618eb270899f9081#0a4cd34cc785c2902c97780b618eb270899f9081"
+ dependencies = [
+  "abi_stable",
+  "arc-swap",
+@@ -1327,7 +1327,7 @@ dependencies = [
+ [[package]]
+ name = "steel-derive"
+ version = "0.8.3"
+-source = "git+https://github.com/mattwparas/steel.git?rev=24cd21598c091fb88bc10a6375a1ded25e677c37#24cd21598c091fb88bc10a6375a1ded25e677c37"
++source = "git+https://github.com/sesameos/steel.git?rev=0a4cd34cc785c2902c97780b618eb270899f9081#0a4cd34cc785c2902c97780b618eb270899f9081"
+ dependencies = [
+  "proc-macro2",
+  "quote",
+@@ -1337,7 +1337,7 @@ dependencies = [
+ [[package]]
+ name = "steel-gen"
+ version = "0.8.3"
+-source = "git+https://github.com/mattwparas/steel.git?rev=24cd21598c091fb88bc10a6375a1ded25e677c37#24cd21598c091fb88bc10a6375a1ded25e677c37"
++source = "git+https://github.com/sesameos/steel.git?rev=0a4cd34cc785c2902c97780b618eb270899f9081#0a4cd34cc785c2902c97780b618eb270899f9081"
+ dependencies = [
+  "codegen",
+  "serde",
+@@ -1346,7 +1346,7 @@ dependencies = [
+ [[package]]
+ name = "steel-parser"
+ version = "0.8.3"
+-source = "git+https://github.com/mattwparas/steel.git?rev=24cd21598c091fb88bc10a6375a1ded25e677c37#24cd21598c091fb88bc10a6375a1ded25e677c37"
++source = "git+https://github.com/sesameos/steel.git?rev=0a4cd34cc785c2902c97780b618eb270899f9081#0a4cd34cc785c2902c97780b618eb270899f9081"
+ dependencies = [
+  "compact_str",
+  "dashmap",
+@@ -1367,7 +1367,7 @@ dependencies = [
+ [[package]]
+ name = "steel-quickscope"
+ version = "0.3.3"
+-source = "git+https://github.com/mattwparas/steel.git?rev=24cd21598c091fb88bc10a6375a1ded25e677c37#24cd21598c091fb88bc10a6375a1ded25e677c37"
++source = "git+https://github.com/sesameos/steel.git?rev=0a4cd34cc785c2902c97780b618eb270899f9081#0a4cd34cc785c2902c97780b618eb270899f9081"
+ dependencies = [
+  "indexmap 2.14.0",
+  "rustc-hash",
+@@ -1612,7 +1612,7 @@ version = "0.1.11"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
+ dependencies = [
+- "windows-sys 0.60.2",
++ "windows-sys 0.61.2",
+ ]
+ 
+ [[package]]
+diff --git a/Cargo.toml b/Cargo.toml
+index bd3367f..6fbb97d 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -9,6 +9,6 @@ crate-type = ["rlib", "cdylib"]
+ 
+ 
+ [dependencies]
+-steel-core = { version = "0.8.3", git = "https://github.com/mattwparas/steel.git", rev = "24cd21598c091fb88bc10a6375a1ded25e677c37", features = ["dylibs", "sync"] }
++steel-core = { version = "0.8.3", git = "https://github.com/sesameos/steel.git", rev = "0a4cd34cc785c2902c97780b618eb270899f9081", features = ["dylibs", "sync"] }
+ abi_stable = "0.11.1"
+ notify = "8.0.0"
+-- 
+2.56.0
+

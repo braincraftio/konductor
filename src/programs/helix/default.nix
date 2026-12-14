@@ -97,24 +97,43 @@ let
   # The pins keep upstream's transport, port argument and launch templates.
   # Each --replace-fail stops the build when upstream rewrites the text it
   # matches.
-  unwrapped = pkgs.steelix.passthru.unwrapped.overrideAttrs (previousAttrs: {
-    pname = "konductor-steelix-unwrapped";
-    postPatch = (previousAttrs.postPatch or "") + ''
-      substituteInPlace languages.toml \
-        --replace-fail 'command = "dlv"' 'command = "${lib.getExe pkgs.delve}"' \
-        --replace-fail 'command = "lldb-dap"' 'command = "${lib.getExe' pkgs.lldb "lldb-dap"}"'
-      cp ${konductorLanguages} konductor-languages.toml
-      substituteInPlace helix-loader/src/config.rs --replace-fail \
-        '    toml::from_str(from_utf8(default_config).unwrap())
-              .expect("Could not parse built-in languages.toml to valid toml")' \
-        '    let upstream: toml::Value = toml::from_str(from_utf8(default_config).unwrap())
-              .expect("Could not parse built-in languages.toml to valid toml");
-          let konductor: toml::Value =
-              toml::from_str(from_utf8(include_bytes!("../../konductor-languages.toml")).unwrap())
-                  .expect("Could not parse konductor-languages.toml to valid toml");
-          crate::merge_toml_values(upstream, konductor, 3)'
-    '';
-  });
+  #
+  # steel-sesameos.patch re-pins steel-core and steel-doc to sesameos/steel
+  # 0a4cd34, mattwparas/steel 24cd215 plus the fix for the deadlock between
+  # two threads writing Steel globals concurrently. fetchCargoVendor passes
+  # patches through to its vendor staging, so the vendored crates and the
+  # build read the same patched Cargo.lock. plugins/default.nix pins native
+  # plugins to the same revision.
+  unwrapped = pkgs.steelix.passthru.unwrapped.overrideAttrs (
+    finalAttrs: previousAttrs: {
+      pname = "konductor-steelix-unwrapped";
+      patches = (previousAttrs.patches or [ ]) ++ [ ./steel-sesameos.patch ];
+      cargoDeps = pkgs.rustPlatform.fetchCargoVendor {
+        inherit (finalAttrs)
+          src
+          pname
+          version
+          patches
+          ;
+        hash = "sha256-D+9DJDSC27ueUnARLD4fdtHLimmSODtDn2lsifzZQD8=";
+      };
+      postPatch = (previousAttrs.postPatch or "") + ''
+        substituteInPlace languages.toml \
+          --replace-fail 'command = "dlv"' 'command = "${lib.getExe pkgs.delve}"' \
+          --replace-fail 'command = "lldb-dap"' 'command = "${lib.getExe' pkgs.lldb "lldb-dap"}"'
+        cp ${konductorLanguages} konductor-languages.toml
+        substituteInPlace helix-loader/src/config.rs --replace-fail \
+          '    toml::from_str(from_utf8(default_config).unwrap())
+                .expect("Could not parse built-in languages.toml to valid toml")' \
+          '    let upstream: toml::Value = toml::from_str(from_utf8(default_config).unwrap())
+                .expect("Could not parse built-in languages.toml to valid toml");
+            let konductor: toml::Value =
+                toml::from_str(from_utf8(include_bytes!("../../konductor-languages.toml")).unwrap())
+                    .expect("Could not parse konductor-languages.toml to valid toml");
+            crate::merge_toml_values(upstream, konductor, 3)'
+      '';
+    }
+  );
 
   # catppuccin/nix sources provide catppuccin/helix, the theme source k9s and
   # btop also use. The name catppuccin-frappe follows catppuccin/nix and never

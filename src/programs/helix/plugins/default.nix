@@ -66,9 +66,11 @@ let
   };
 
   # helix-file-watcher builds from helix-plugins-nix's pin 8cd0726 with
-  # steel-core re-pinned to 24cd215, the revision nixpkgs steelix
-  # 0-unstable-2026-10-22 locks. The patch is `cargo update -p steel-core` on
-  # that revision. buildRustPackage reads cargoPatches from its arguments for
+  # steel-core re-pinned to sesameos/steel 0a4cd34, the revision ../default.nix
+  # builds steelix against. The first patch pins mattwparas/steel 24cd215, the
+  # revision nixpkgs steelix 0-unstable-2026-10-22 locks; the second moves it
+  # to sesameos/steel 0a4cd34. Each is `cargo update -p steel-core` on its
+  # revision. buildRustPackage reads cargoPatches from its arguments for
   # both the vendor fetch and patchPhase, so this file constructs the plugin
   # and never overrides it.
   helixFileWatcher = helixPlugins.buildHelixPluginWithNative {
@@ -82,9 +84,12 @@ let
       hash = "sha256-auqS4wcJGCUJXzRVj4neQLJnqErvty3+3shfq5DU/pg=";
     };
 
-    cargoPatches = [ ./helix-file-watcher-steel-24cd215.patch ];
+    cargoPatches = [
+      ./helix-file-watcher-steel-24cd215.patch
+      ./helix-file-watcher-steel-sesameos.patch
+    ];
     # The vendor hash covers Cargo.lock after cargoPatches applies.
-    cargoHash = "sha256-WxU1dyyG8fC7xwyZiE9wgP5seY/k65NEz4jRCAanZvs=";
+    cargoHash = "sha256-XBn48KD3fht4uef4n1T9OCbl1v9R0hv28pE0rImDRaY=";
 
     meta = {
       description = "Reload Helix buffers changed on disk";
