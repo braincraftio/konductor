@@ -1,21 +1,22 @@
-From 9a5c55e149ffc3ef1faed61346a9cb7bf788a544 Mon Sep 17 00:00:00 2001
+From d926b91d4034a0702e92c9152d0fe3e6256bfadb Mon Sep 17 00:00:00 2001
 From: usrbinkat <usrbinkat@braincraft.io>
-Date: Sun, 13 Dec 2026 18:03:26 -0800
+Date: Sun, 13 Dec 2026 19:04:50 -0800
 Subject: [PATCH] build(deps): pin steel-core to sesameos/steel 0a4cd34
 
-Native Steel dylibs load only when built against the same steel the
-editor embeds (abi_stable FFI). Konductor's steelix builds against
-sesameos/steel 0a4cd34cc785c2902c97780b618eb270899f9081, which is
-24cd215 plus the global-write safepoint deadlock fix
-(fix/safepoint-global-write-deadlock).
+Konductor's steelix embeds sesameos/steel
+0a4cd34cc785c2902c97780b618eb270899f9081: mattwparas/steel 24cd215 plus
+the global-write safepoint deadlock fix. 1b785a4 is an ancestor of
+24cd215 (7 commits: bytevector variants, missing dylib entry lookup,
+internal define ordering, i32::MIN division, struct pointer equality,
+register_type docs, constant folding); none touches ffi.rs or dylib.rs.
 
 Cargo.toml:
-- steel-core: git mattwparas/steel rev 24cd215 -> sesameos/steel
+- steel-core: git mattwparas/steel rev 1b785a4 -> sesameos/steel
   rev 0a4cd34
 
 Cargo.lock (cargo update -p steel-core):
 - steel-core, steel-derive, steel-gen, steel-parser,
-  steel-quickscope: source mattwparas/steel 24cd215 ->
+  steel-quickscope: source mattwparas/steel 1b785a4 ->
   sesameos/steel 0a4cd34; versions unchanged
 - windows-sys 0.60.2 -> 0.61.2 for errno, rustix, winapi-util
   (Windows targets only)
@@ -25,7 +26,7 @@ Cargo.lock (cargo update -p steel-core):
  2 files changed, 9 insertions(+), 9 deletions(-)
 
 diff --git a/Cargo.lock b/Cargo.lock
-index c7a4436..d2b4d75 100644
+index 725d844..1f2d424 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
 @@ -374,7 +374,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -50,7 +51,7 @@ index c7a4436..d2b4d75 100644
  [[package]]
  name = "steel-core"
  version = "0.8.3"
--source = "git+https://github.com/mattwparas/steel.git?rev=24cd21598c091fb88bc10a6375a1ded25e677c37#24cd21598c091fb88bc10a6375a1ded25e677c37"
+-source = "git+https://github.com/mattwparas/steel.git?rev=1b785a4e9d24e3553b242522b35d4498dae72816#1b785a4e9d24e3553b242522b35d4498dae72816"
 +source = "git+https://github.com/sesameos/steel.git?rev=0a4cd34cc785c2902c97780b618eb270899f9081#0a4cd34cc785c2902c97780b618eb270899f9081"
  dependencies = [
   "abi_stable",
@@ -59,7 +60,7 @@ index c7a4436..d2b4d75 100644
  [[package]]
  name = "steel-derive"
  version = "0.8.3"
--source = "git+https://github.com/mattwparas/steel.git?rev=24cd21598c091fb88bc10a6375a1ded25e677c37#24cd21598c091fb88bc10a6375a1ded25e677c37"
+-source = "git+https://github.com/mattwparas/steel.git?rev=1b785a4e9d24e3553b242522b35d4498dae72816#1b785a4e9d24e3553b242522b35d4498dae72816"
 +source = "git+https://github.com/sesameos/steel.git?rev=0a4cd34cc785c2902c97780b618eb270899f9081#0a4cd34cc785c2902c97780b618eb270899f9081"
  dependencies = [
   "proc-macro2",
@@ -68,7 +69,7 @@ index c7a4436..d2b4d75 100644
  [[package]]
  name = "steel-gen"
  version = "0.8.3"
--source = "git+https://github.com/mattwparas/steel.git?rev=24cd21598c091fb88bc10a6375a1ded25e677c37#24cd21598c091fb88bc10a6375a1ded25e677c37"
+-source = "git+https://github.com/mattwparas/steel.git?rev=1b785a4e9d24e3553b242522b35d4498dae72816#1b785a4e9d24e3553b242522b35d4498dae72816"
 +source = "git+https://github.com/sesameos/steel.git?rev=0a4cd34cc785c2902c97780b618eb270899f9081#0a4cd34cc785c2902c97780b618eb270899f9081"
  dependencies = [
   "codegen",
@@ -77,7 +78,7 @@ index c7a4436..d2b4d75 100644
  [[package]]
  name = "steel-parser"
  version = "0.8.3"
--source = "git+https://github.com/mattwparas/steel.git?rev=24cd21598c091fb88bc10a6375a1ded25e677c37#24cd21598c091fb88bc10a6375a1ded25e677c37"
+-source = "git+https://github.com/mattwparas/steel.git?rev=1b785a4e9d24e3553b242522b35d4498dae72816#1b785a4e9d24e3553b242522b35d4498dae72816"
 +source = "git+https://github.com/sesameos/steel.git?rev=0a4cd34cc785c2902c97780b618eb270899f9081#0a4cd34cc785c2902c97780b618eb270899f9081"
  dependencies = [
   "compact_str",
@@ -86,7 +87,7 @@ index c7a4436..d2b4d75 100644
  [[package]]
  name = "steel-quickscope"
  version = "0.3.3"
--source = "git+https://github.com/mattwparas/steel.git?rev=24cd21598c091fb88bc10a6375a1ded25e677c37#24cd21598c091fb88bc10a6375a1ded25e677c37"
+-source = "git+https://github.com/mattwparas/steel.git?rev=1b785a4e9d24e3553b242522b35d4498dae72816#1b785a4e9d24e3553b242522b35d4498dae72816"
 +source = "git+https://github.com/sesameos/steel.git?rev=0a4cd34cc785c2902c97780b618eb270899f9081#0a4cd34cc785c2902c97780b618eb270899f9081"
  dependencies = [
   "indexmap 2.14.0",
@@ -101,14 +102,14 @@ index c7a4436..d2b4d75 100644
  
  [[package]]
 diff --git a/Cargo.toml b/Cargo.toml
-index bd3367f..6fbb97d 100644
+index 0fdf0a1..d952df6 100644
 --- a/Cargo.toml
 +++ b/Cargo.toml
 @@ -9,6 +9,6 @@ crate-type = ["rlib", "cdylib"]
  
  
  [dependencies]
--steel-core = { version = "0.8.3", git = "https://github.com/mattwparas/steel.git", rev = "24cd21598c091fb88bc10a6375a1ded25e677c37", features = ["dylibs", "sync"] }
+-steel-core = { version = "0.8.3", git = "https://github.com/mattwparas/steel.git", rev = "1b785a4e9d24e3553b242522b35d4498dae72816", features = ["dylibs", "sync"] }
 +steel-core = { version = "0.8.3", git = "https://github.com/sesameos/steel.git", rev = "0a4cd34cc785c2902c97780b618eb270899f9081", features = ["dylibs", "sync"] }
  abi_stable = "0.11.1"
  notify = "8.0.0"

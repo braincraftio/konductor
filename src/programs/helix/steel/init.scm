@@ -29,8 +29,9 @@
                 (C-k ":konductor-navigate-up")
                 (C-l ":konductor-navigate-right")))
 
-;; helix-file-watcher reloads buffers whose files change on disk without a
-;; Helix write. The default 2000 ms delay lets Helix finish its own writes.
+;; nova-helix-file-watcher reloads clean buffers whose files change on disk
+;; without a Helix write and warns instead of reloading a buffer with unsaved
+;; edits. The default 2000 ms delay lets Helix finish its own writes.
 (spawn-watcher)
 
 ;; forest draws the file tree as a left sidebar in the snacks style. j and k

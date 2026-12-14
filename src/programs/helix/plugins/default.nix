@@ -65,35 +65,36 @@ let
     };
   };
 
-  # helix-file-watcher builds from helix-plugins-nix's pin 8cd0726 with
-  # steel-core re-pinned to sesameos/steel 0a4cd34, the revision ../default.nix
-  # builds steelix against. The first patch pins mattwparas/steel 24cd215, the
-  # revision nixpkgs steelix 0-unstable-2026-10-22 locks; the second moves it
-  # to sesameos/steel 0a4cd34. Each is `cargo update -p steel-core` on its
-  # revision. buildRustPackage reads cargoPatches from its arguments for
-  # both the vendor fetch and patchPhase, so this file constructs the plugin
-  # and never overrides it.
-  helixFileWatcher = helixPlugins.buildHelixPluginWithNative {
-    pname = "helix-file-watcher";
-    version = "0-unstable-2026-08-09";
+  # nova-helix-file-watcher (Yazelix's fork of mattwparas/helix-file-watcher
+  # 8cd0726) writes no Steel global on its native thread: the event loop
+  # reaches editor state through hx.block-on-task and hx.with-context, and
+  # spawn-watcher sets *started* on the spawning thread. Rust owns
+  # non-recursive parent-directory watches, so atomic saves keep their
+  # subscription and closed files are unwatched; dirty buffers are kept with
+  # a warning. The patch is `cargo update -p steel-core` moving steel-core from
+  # mattwparas/steel 1b785a4 to sesameos/steel 0a4cd34, the revision
+  # ../default.nix builds steelix against. buildRustPackage reads cargoPatches
+  # from its arguments for both the vendor fetch and patchPhase, so this file
+  # constructs the plugin and never overrides it. doCheck runs the upstream
+  # native filesystem regression and the Steel engine reload test.
+  novaFileWatcher = helixPlugins.buildHelixPluginWithNative {
+    pname = "nova-helix-file-watcher";
+    version = "0.1.0-unstable-2026-10-12";
 
     src = pkgs.fetchFromGitHub {
-      owner = "mattwparas";
-      repo = "helix-file-watcher";
-      rev = "8cd0726da47be4a1011c3246ff308c1dfefda9d1";
-      hash = "sha256-auqS4wcJGCUJXzRVj4neQLJnqErvty3+3shfq5DU/pg=";
+      owner = "Yazelix";
+      repo = "nova-helix-file-watcher";
+      rev = "4dd2a426aef7125b39f1e5fb29846e9d5716e3cc";
+      hash = "sha256-YLEpPKKqxH3B2V3rLFZQQJAWnv44zPxqtd38uTUQXUk=";
     };
 
-    cargoPatches = [
-      ./helix-file-watcher-steel-24cd215.patch
-      ./helix-file-watcher-steel-sesameos.patch
-    ];
+    cargoPatches = [ ./nova-helix-file-watcher-steel-sesameos.patch ];
     # The vendor hash covers Cargo.lock after cargoPatches applies.
-    cargoHash = "sha256-XBn48KD3fht4uef4n1T9OCbl1v9R0hv28pE0rImDRaY=";
+    cargoHash = "sha256-cuJYJAXPIjyuEWH2078RpYSQ8hSMcNRT5JwFN3+lWik=";
 
     meta = {
-      description = "Reload Helix buffers changed on disk";
-      homepage = "https://github.com/mattwparas/helix-file-watcher";
+      description = "Reload clean Helix buffers changed on disk and keep dirty ones";
+      homepage = "https://github.com/Yazelix/nova-helix-file-watcher";
       license = lib.licenses.mit;
     };
   };
@@ -159,11 +160,11 @@ let
       plugin = helixPlugins.previously-hx;
       require = "previously.hx/previously.scm";
     }
-    # helix-file-watcher reloads buffers whose files change on disk without a
-    # Helix write. init.scm starts it with (spawn-watcher).
+    # nova-helix-file-watcher reloads clean buffers whose files change on disk
+    # without a Helix write. init.scm starts it with (spawn-watcher).
     {
-      plugin = helixFileWatcher;
-      require = "helix-file-watcher/file-watcher.scm";
+      plugin = novaFileWatcher;
+      require = "nova-helix-file-watcher/file-watcher.scm";
     }
     # rex-hx provides the Rex commands under space x and the Rex branch of
     # konductor/navigator.scm.
