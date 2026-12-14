@@ -278,6 +278,16 @@
             meta.description = "Konductor CI runner toolchain";
           };
 
+          # Starts the Helix launcher in a pty and asserts every native Steel
+          # plugin registers (src/programs/helix/plugin-check.py).
+          helixPluginCheck = pkgs.writeShellApplication {
+            name = "helix-plugin-check";
+            runtimeInputs = [ pkgs.konductor.pythonPackages.python ];
+            text = ''
+              exec python ${./src/programs/helix/plugin-check.py} "$@"
+            '';
+          };
+
           # Per-tool version checks: each depends only on its own package
           # closure, so bumping one tool does not invalidate other checks.
           # Follows nixpkgs testers.testVersion pattern.
@@ -311,6 +321,43 @@
                   grep -aqF ${programs.helix.package.steelix.runtime} \
                     ${programs.helix.package.steelix}/bin/hx
                   test -f ${programs.helix.package.steelix.runtime}/themes/catppuccin-frappe.toml
+                  touch $out
+                '';
+            # Every native Steel plugin registers and Steel init finishes
+            # without errors. steel-core dylib.rs compares the plugin's
+            # abi_stable layout with steelix's, not the steel revision: a
+            # version-only difference loads with a warning, and an
+            # incompatible layout panics the editor during init. The build
+            # cannot see either; only starting the launcher does.
+            helix-plugins =
+              pkgs.runCommand "check-helix-plugins"
+                {
+                  nativeBuildInputs = [ helixPluginCheck ];
+                  meta.timeout = 120;
+                }
+                ''
+                  helix-plugin-check ${lib.getExe programs.helix.package} \
+                    ${programs.helix.package.plugins.native}
+                  touch $out
+                '';
+            # The plugin check fails when a native library does not load:
+            # libz.so under the first library's name has no abi_stable
+            # header, so steel-core dylib.rs panics during init.
+            helix-plugins-detects-abi-break =
+              pkgs.runCommand "check-helix-plugins-detects-abi-break"
+                {
+                  nativeBuildInputs = [ helixPluginCheck ];
+                  meta.timeout = 120;
+                }
+                ''
+                  if helix-plugin-check ${lib.getExe programs.helix.package} \
+                    ${programs.helix.package.plugins.native} \
+                    ${lib.getLib pkgs.zlib}/lib/libz.so > report 2>&1; then
+                    cat report
+                    echo "plugin check passed with an incompatible library" >&2
+                    exit 1
+                  fi
+                  grep -q '^FAIL: ' report
                   touch $out
                 '';
             # The wrapper must load the Konductor config: every key in

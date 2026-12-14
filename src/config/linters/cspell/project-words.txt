@@ -130,6 +130,7 @@ erasedups
 errorlens
 esbenp
 evals
+execve
 extauthz
 extensionless
 fastfetch
@@ -289,6 +290,7 @@ libxkbcommon
 libxkbfile
 libxrandr
 libxshmfence
+libz
 libzstd
 lldap
 lndir
@@ -587,6 +589,7 @@ virtualmachine
 volid
 vscodevim
 vxlan
+waitpid
 wakatime
 wayou
 webfetch
