@@ -2,16 +2,14 @@
 # tuios terminal multiplexer with the Konductor configuration.
 #
 # Configuration delivery:
-#   tuios has no --config flag. It resolves tuios/config.toml through
-#   XDG_CONFIG_HOME, then XDG_CONFIG_DIRS (internal/config/userconfig.go,
-#   GetConfigPath). The wrapper prefixes XDG_CONFIG_DIRS with a store
-#   directory whose tuios/config.toml includes, in order:
-#     1. konductor.toml          read-only Konductor settings (this file)
-#     2. ?~/.config/tuios/local.toml   optional, writable, wins over 1
-#   Settings-page and set-config writes go to local.toml when it exists
-#   (CONFIGURATION.md "Where tuios writes a change"). A user-owned
-#   ~/.config/tuios/config.toml takes precedence over the whole store
-#   config, as `tmux -f` bypassed the tmux wrapper.
+#   tuios.lib.configure (the tuios flake input, nix/lib.nix) wraps tuios and
+#   tuios-web with XDG_CONFIG_DIRS prefixed by a store directory whose
+#   tuios/config.toml includes, in order:
+#     1. nix.toml                       these settings, read-only
+#     2. ?~/.config/tuios/local.toml    optional, writable, wins over 1
+#   Settings-page and set-config writes go to local.toml when it exists. A
+#   user-owned ~/.config/tuios/config.toml takes precedence over the whole
+#   store config, as `tmux -f` bypassed the tmux wrapper.
 #
 # Pane navigation:
 #   Ctrl-h/j/k/l are the terminal-mode focus keys. With nvim_navigation on,
@@ -21,11 +19,15 @@
 #   KEYBINDINGS.md "Neovim pane navigation" specifies. Every other pane moves
 #   tuios focus directly.
 
-{ pkgs, lib, ... }:
+{
+  pkgs,
+  lib,
+  tuiosLib,
+  ...
+}:
 
 let
   theme = import ../../lib/theme.nix;
-  toml = pkgs.formats.toml { };
 
   # Pane shell: no preferred_shell. The attaching client's $SHELL becomes the
   # session's shell (internal/session/daemon_handlers.go handleAttach), and
@@ -146,31 +148,9 @@ let
     };
   };
 
-  konductorToml = toml.generate "konductor.toml" settings;
-
-  configDir = pkgs.runCommand "konductor-tuios-config" { } ''
-    mkdir -p $out/tuios
-    cp ${konductorToml} $out/tuios/konductor.toml
-    cp ${
-      toml.generate "config.toml" {
-        include = [
-          "konductor.toml"
-          "?~/.config/tuios/local.toml"
-        ];
-      }
-    } $out/tuios/config.toml
-  '';
-
-  tuiosWrapped = pkgs.symlinkJoin {
-    name = "konductor-tuios-${pkgs.tuios.version}";
-    paths = [ pkgs.tuios ];
-    nativeBuildInputs = [ pkgs.makeWrapper ];
-    postBuild = ''
-      for bin in tuios tuios-web; do
-        wrapProgram $out/bin/$bin --prefix XDG_CONFIG_DIRS : ${configDir}
-      done
-    '';
-    inherit (pkgs.tuios) meta;
+  tuiosWrapped = tuiosLib.configure {
+    inherit pkgs settings;
+    package = pkgs.tuios;
   };
 
 in
@@ -178,6 +158,6 @@ in
   packages = [ tuiosWrapped ];
   package = tuiosWrapped;
   shellHook = "";
-  env.KONDUCTOR_TUIOS_CONFIG = "${configDir}/tuios/config.toml";
-  config = configDir;
+  env.KONDUCTOR_TUIOS_CONFIG = "${tuiosWrapped.configDir}/tuios/config.toml";
+  config = tuiosWrapped.configDir;
 }

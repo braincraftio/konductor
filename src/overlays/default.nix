@@ -35,8 +35,9 @@
   # beautiful-rust — pinned Rust skills, references, and lint presets
   (import ./beautiful-rust.nix)
 
-  # tuios terminal multiplexer from the upstream flake input
-  (import ./tuios.nix { src = tuios; })
+  # tuios terminal multiplexer (pkgs.tuios) from the tuios flake input's
+  # overlay: its tuios.nix built against this package set
+  tuios.overlays.default
 
   # Superlogical's Rex with completions and its agent skill
   # (pkgs.superlogical-rex) from the rex flake input

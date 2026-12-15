@@ -49,6 +49,7 @@
   skill,
   atuin,
   rtk ? null,
+  tuios ? pkgs.tuios,
 }:
 
 lib.makeExtensible (
@@ -76,7 +77,7 @@ lib.makeExtensible (
 
     # Static servers from .mcp.json plus Atuin's history/output/threads MCP
     # server, launched by store path (the harness may not inherit a PATH with atuin).
-    mcpDrv = jsonFmt.generate "konductor-mcp.json" (
+    mcpBase = jsonFmt.generate "konductor-mcp-base.json" (
       lib.recursiveUpdate (lib.importJSON ./plugins/konductor/.mcp.json) {
         mcpServers.atuin = {
           command = lib.getExe atuin;
@@ -84,6 +85,40 @@ lib.makeExtensible (
         };
       }
     );
+
+    # What `tuios integration install claude-code --mcp --statusline --then`
+    # writes, from `tuios integration render`: the hooks that report the
+    # pane's agent state, the tuios MCP server, and the status line feed
+    # chained to Konductor's status line. The skill comes from skill/tuios.
+    tuiosRender =
+      statusline:
+      pkgs.runCommand "claude-code-tuios-render" { nativeBuildInputs = [ tuios ]; } ''
+        HOME="$TMPDIR" tuios integration render claude-code \
+          --command ${lib.getExe tuios} --mcp --statusline \
+          --then ${lib.escapeShellArg "${statusline}/bin/claude-statusline"} --no-skill > $out
+      '';
+
+    # Each hook event's matcher groups from the render follow the ones the
+    # settings already list; the rendered status line replaces Konductor's,
+    # which it runs.
+    mergeSettings =
+      base: render:
+      pkgs.runCommand "claude-settings.json" { nativeBuildInputs = [ pkgs.jq ]; } ''
+        jq --slurpfile r ${render} '
+          ($r[0].files[] | select(.anchor == "config" and .path == "settings.json") | .content) as $t
+          | .statusLine = $t.statusLine
+          | .hooks = (reduce ($t.hooks | to_entries[]) as $e (.hooks // {};
+              .[$e.key] = ((.[$e.key] // []) + $e.value)))
+        ' ${base} > $out
+      '';
+
+    mergeMcp =
+      base: render:
+      pkgs.runCommand "konductor-mcp.json" { nativeBuildInputs = [ pkgs.jq ]; } ''
+        jq --slurpfile r ${render} '
+          .mcpServers += ($r[0].files[] | select(.path == ".claude.json") | .content.mcpServers)
+        ' ${base} > $out
+      '';
   in
   {
     # =========================================================================
@@ -98,7 +133,7 @@ lib.makeExtensible (
     # =========================================================================
     konductorPlugin = materialize "konductor-plugin" {
       ".claude-plugin" = ./plugins/konductor/.claude-plugin;
-      ".mcp.json" = mcpDrv;
+      ".mcp.json" = mergeMcp mcpBase (tuiosRender final.statusline);
       ".lsp.json" = ./plugins/konductor/.lsp.json;
       agents = ./plugins/konductor/agents;
       hooks = ./plugins/konductor/hooks;
@@ -133,9 +168,9 @@ lib.makeExtensible (
 
     # settings.json — formats.json gives a real derivation, jq pretty-print,
     # cacheable, and $schema for editor validation.
-    settingsDrv = jsonFmt.generate "claude-settings.json" (
+    settingsDrv = mergeSettings (jsonFmt.generate "claude-settings-base.json" (
       final.settings // { "$schema" = "https://json.schemastore.org/claude-code-settings.json"; }
-    );
+    )) (tuiosRender final.statusline);
 
     # USER-TIER config dir (no skills/agents/hooks/mcp — those are plugins).
     # Scripts use lib.getExe → ${drv}/bin/<mainProgram>, never the bare drv dir.

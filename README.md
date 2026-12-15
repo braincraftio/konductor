@@ -918,7 +918,8 @@ nix flake check
 - `helix`: `hx --version`, and `hx --health` resolves the ruff, nil, nixd and nixfmt wrappers and
   the delve and lldb-dap debug adapters to their store paths
 - `tuios`: `tuios --version`, and `tuios config origin` attributes the leader key, editor pane
-  navigation and the start session to the Konductor `konductor.toml`
+  navigation and the start session to the Konductor settings file `nix.toml` that
+  `tuios.lib.configure` writes
 - `git`: `git --version`
 - `jq`: `jq --version`
 - `rg`: `rg --version`

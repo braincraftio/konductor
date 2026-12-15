@@ -80,13 +80,14 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # tuios terminal multiplexer: upstream source, built by upstream's own
-    # tuios.nix against this flake's nixpkgs (src/overlays/tuios.nix).
-    # Tracks main; upstream tags each release from its release notes.
+    # tuios terminal multiplexer: the sesameos fork's nix/downstream-consumption
+    # branch, which carries the Nix packaging (overlays.default, lib.configure,
+    # NixOS, Home Manager and nix-darwin modules) ahead of upstream
+    # Gaurav-Gosain/tuios. tuios.nix builds against this flake's nixpkgs.
     # Update: nix flake update tuios
     tuios = {
-      url = "github:Gaurav-Gosain/tuios";
-      flake = false;
+      url = "github:sesameos/tuios/nix/downstream-consumption";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
 
     # helix-plugins-nix provides the Steel plugin derivations and the
@@ -361,7 +362,8 @@
                   touch $out
                 '';
             # The wrapper must load the Konductor config: every key in
-            # konductor.toml is attributed to it, with no local override.
+            # nix.toml (tuios.lib.configure) is attributed to it, with no
+            # local override.
             tuios =
               pkgs.runCommand "check-tuios"
                 {
@@ -372,9 +374,44 @@
                   export HOME="$TMPDIR" XDG_CONFIG_HOME="$TMPDIR/config" XDG_STATE_HOME="$TMPDIR/state"
                   tuios --version > /dev/null
                   tuios config origin > origin
-                  grep -q '^keybindings.leader_key  *konductor.toml$' origin
-                  grep -q '^appearance.nvim_navigation  *konductor.toml$' origin
-                  grep -q '^startup.session  *konductor.toml$' origin
+                  grep -q '^keybindings.leader_key  *nix.toml$' origin
+                  grep -q '^appearance.nvim_navigation  *nix.toml$' origin
+                  grep -q '^startup.session  *nix.toml$' origin
+                  touch $out
+                '';
+            # The Claude Code settings carry tuios's integration as
+            # `tuios integration render` gives it: tuios reads the hooks and
+            # the status line feed as installed and current, Atuin's and Rex's
+            # hook groups stay first, the feed runs Konductor's status line,
+            # and the konductor plugin serves the tuios MCP server.
+            claude-code-tuios =
+              let
+                cc = konductorConfig.claude-code;
+                tuiosExe = lib.getExe pkgs.tuios;
+              in
+              pkgs.runCommand "check-claude-code-tuios"
+                {
+                  nativeBuildInputs = [
+                    pkgs.jq
+                    pkgs.tuios
+                  ];
+                  meta.timeout = 60;
+                }
+                ''
+                  export HOME="$TMPDIR" CLAUDE_CONFIG_DIR="$TMPDIR/claude"
+                  mkdir -p "$CLAUDE_CONFIG_DIR"
+                  cp ${cc.settingsDrv} "$CLAUDE_CONFIG_DIR/settings.json"
+                  tuios integration status claude-code --command ${tuiosExe} --json > status
+                  cat status
+                  jq -e '.[0].installed and .[0].current' status
+                  jq -e '.[0].status_line.current' status
+                  jq -e '.hooks.PreToolUse[0].hooks[0].command | contains("atuin")' ${cc.settingsDrv}
+                  jq -e '.hooks.SessionStart[0].hooks[0].command | contains("rex")' ${cc.settingsDrv}
+                  jq -e --arg s ${cc.statusline}/bin/claude-statusline \
+                    '.statusLine.command | contains($s)' ${cc.settingsDrv}
+                  jq -e --arg t ${tuiosExe} \
+                    '.mcpServers.tuios.command == $t and .mcpServers.atuin != null' \
+                    ${cc.konductorPlugin}/.mcp.json
                   touch $out
                 '';
             # The binary starts, both terminfo names resolve from the
@@ -680,6 +717,7 @@
             ;
           mitogen = sb.packages.ansible.mitogen;
           opencode = sb.packages.opencode;
+          claude-code = sb.konductorConfig.claude-code.package;
           ansible = sb.packages.ansible.package;
           python-env = sb.packages.pythonEnv;
           pulumi = sb.packages.languages.pulumiPkg.package;

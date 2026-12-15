@@ -36,7 +36,10 @@ let
 in
 {
   inherit helix;
-  tuios = import ./tuios { inherit pkgs lib; };
+  tuios = import ./tuios {
+    inherit pkgs lib;
+    tuiosLib = inputs.tuios.lib;
+  };
   forgejo = import ./forgejo { inherit pkgs lib inputs; };
   rex = import ./rex {
     inherit pkgs lib;
