@@ -802,11 +802,11 @@
         "treefmt-nix": "treefmt-nix"
       },
       "locked": {
-        "lastModified": 1797307490,
-        "narHash": "sha256-Z0uLFds8mVHFW2VtinTKk4Tpc81sUnXsPnCAY72H4Jk=",
+        "lastModified": 1797317513,
+        "narHash": "sha256-i0iNCe+L78c46uZ3M33hUsOBCFxUhCh4gxj2XAXHcG8=",
         "owner": "sesameos",
         "repo": "tuios",
-        "rev": "eb8132e01aa1eeb0820bf31f46a4833784ee2de5",
+        "rev": "fcd00b8b34085a362d4f5bac77c2bc35f9a7dbcd",
         "type": "github"
       },
       "original": {
