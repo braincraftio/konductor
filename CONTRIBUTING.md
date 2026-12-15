@@ -164,14 +164,13 @@ All pinned versions live in `src/lib/versions.nix`:
 
 ```nix
 {
-  nixos = { channel = "26.05"; stateVersion = "26.05"; };
+  nixos = { channel = "27.05"; stateVersion = "26.05"; };
   languages = {
     python.version = "3.13";
     go.version = "1.27";
     node.version = "26";
     rust.version = "1.99.1";
   };
-  atuin = { version = "18.24.5"; hash = "sha256-..."; cargoHash = "sha256-..."; };
   kubernetes.k0s.version = "1.36";
 }
 ```
@@ -185,7 +184,6 @@ bump; `checks.versions-sync` fails until they match.
 Keep locally maintained versions and their source/dependency/platform hashes together in
 `src/lib/versions.nix`. Overlays and packages consume these records:
 
-- Atuin: `atuin.version`, `atuin.hash`, `atuin.cargoHash`
 - k0sctl: `kubernetes.k0sctl.version`, `hash`, `vendorHash`
 - Pulumi: CLI archive hashes, Python wheel URL/hash, and provider wheel/binary hashes alongside
   their respective versions

@@ -78,7 +78,7 @@ let
         ];
       }
       ''
-        mkdir -p $out/.config/atuin $out/.config/pds $out/.cache/starship $out/.local/share/atuin
+        mkdir -p $out/.config/atuin $out/.cache/starship $out/.local/share/atuin
 
         cp "$bashrcContentPath"      $out/.bashrc
         cp "$bashProfileContentPath" $out/.bash_profile
@@ -1350,9 +1350,10 @@ let
               # Override SSH_AUTH_SOCK for this session to use the stable path
               export SSH_AUTH_SOCK="$HOME/.ssh/agent.sock"
 
-              # Write EnvironmentFile for Open Sesame systemd user services
-              # sesame-daemon-profile reads this to access the forwarded SSH agent
-              mkdir -p "$HOME/.config/pds" 2>/dev/null || true
+              # Write the EnvironmentFile open-sesame-profile.service loads
+              # to reach the forwarded SSH agent. The directory is owner-only,
+              # as the daemons keep it.
+              mkdir -p -m 0700 "$HOME/.config/pds" 2>/dev/null || true
               printf 'SSH_AUTH_SOCK=%s/.ssh/agent.sock\n' "$HOME" > "$HOME/.config/pds/ssh-agent.env"
 
               # Import into systemd user manager (affects newly started services)
@@ -1407,7 +1408,6 @@ let
               fi
               mkdir -p "$HOME/.cache/starship" 2>/dev/null || true
               mkdir -p "$HOME/.local/share/atuin" 2>/dev/null || true
-              mkdir -p "$HOME/.config/pds" 2>/dev/null || true
             fi
 
             # Language paths

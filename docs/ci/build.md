@@ -490,7 +490,7 @@ runcmd:
         if [ ! -f "$dir/.config/atuin/config.toml" ] && [ -f /etc/skel/.config/atuin/config.toml ]; then
           mkdir -p "$dir/.config/atuin" && cp /etc/skel/.config/atuin/config.toml "$dir/.config/atuin/" && chown -R "$user:users" "$dir/.config/atuin"
         fi
-        mkdir -p "$dir/.cache/starship" "$dir/.cache/open-sesame" "$dir/.local/share/atuin" "$dir/.config/pds" 2>/dev/null
+        mkdir -p "$dir/.cache/starship" "$dir/.local/share/atuin" 2>/dev/null
         chown -R "$user:users" "$dir" > /dev/ttyS0 2>&1
       fi
       echo "  ✓ $user home provisioned" > /dev/ttyS0

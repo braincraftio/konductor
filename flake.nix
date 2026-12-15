@@ -8,15 +8,13 @@
   # ===========================================================================
   # Flake Inputs
   # ===========================================================================
-  # VERSION SYNC: nixpkgs channel version is defined in src/lib/versions.nix
-  # Flake inputs cannot import nix files, so version must be duplicated here.
-  # When updating nixos.channel in versions.nix, also update:
-  #   - nixpkgs.url branch below
-  #   - home-manager.url branch below (must match nixpkgs)
+  # nixpkgs and home-manager track master together. The release of the locked
+  # nixpkgs is recorded as nixos.channel in src/lib/versions.nix.
   # ===========================================================================
   inputs = {
-    # usrbinkat fork: gssproxy, freeipa, lesscpy, llvm patches ahead of upstream
-    # Based on nixpkgs master; home-manager tracks master to match
+    # usrbinkat fork of nixpkgs master: a patch stack (gssproxy daemon package,
+    # nixos/gssproxy module and test, lesscpy, freeipa, rtk withEngine) rebased
+    # onto upstream master. home-manager tracks master to match.
     nixpkgs.url = "github:usrbinkat/nixpkgs/gssproxy-package-and-module";
     nixpkgs-unstable.follows = "nixpkgs";
 
@@ -167,13 +165,11 @@
 
       # Single system list — one source of truth for all per-system outputs,
       # iterated with lib.genAttrs.
-      # x86_64-darwin removed: nixpkgs-unstable (26.11) dropped x86_64-darwin.
+      # x86_64-darwin removed: nixpkgs dropped x86_64-darwin in 26.11.
       # The unstable overlay imports nixpkgs-unstable at eval time, which
       # throws on x86_64-darwin regardless of whether unstable packages are
-      # used. nixos-26.05 still supports x86_64-darwin through end of 2026
-      # but the unstable import makes it unreachable. Re-evaluate when
-      # nixpkgs-unstable re-adds x86_64-darwin or the unstable overlay
-      # gains a platform guard.
+      # used. Re-evaluate when nixpkgs-unstable re-adds x86_64-darwin or the
+      # unstable overlay gains a platform guard.
       supportedSystems = [
         "x86_64-linux"
         "aarch64-linux"
@@ -706,7 +702,7 @@
           versions-json = sb.versionsJson;
 
           # Maintenance targets reuse the exact devshell package set. Dependency
-          # hashes can be refreshed with .#atuin.cargoDeps / .#k0sctl.goModules.
+          # hashes can be refreshed with .#k0sctl.goModules.
           inherit (sb.pkgs)
             atuin
             beautiful-rust

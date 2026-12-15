@@ -36,9 +36,10 @@
 let
   tomlFmt = pkgs.formats.toml { };
 
-  # buildNoDefaultFeatures drops the default `engine` feature. Applied through
-  # overrideAttrs so it holds for every nixpkgs rtk revision the lock can carry.
-  defaultPackage = pkgs.rtk.overrideAttrs { buildNoDefaultFeatures = true; };
+  # The locked nixpkgs fork builds rtk without the BUSL-1.1 engine by default
+  # (withEngine ? false); pkgs.rtk.override { withEngine = true; } is the
+  # unfree engine build.
+  defaultPackage = pkgs.rtk;
 
   finalPackage = if package == null then defaultPackage else package;
 
@@ -46,7 +47,9 @@ let
   # pipelines/*.toml and project .rtk/ files still layer on top).
   pipelineFile = tomlFmt.generate "rtk-pipeline.toml" { pipeline.extends = "rtk:posthook"; };
 
-  # Matcher `rtk init -g` writes for rtk:posthook (rtk 1.2.1).
+  # The tools rtk composes for the rtk:posthook subjects (rtk 1.3.0
+  # src/hooks/constants.rs claude_matcher: Bash|Read|Grep|Glob|WebFetch|WebSearch),
+  # anchored so a tool whose name contains one of these is not matched.
   postMatcher = "^(Bash|Read|Grep|Glob|WebFetch|WebSearch)$";
 
   baseSettings = {
@@ -63,7 +66,7 @@ in
 {
   package =
     lib.throwIf (posthook && (finalPackage.buildNoDefaultFeatures or false))
-      "konductor.rtk.posthook.enable requires an rtk build with the engine feature (e.g. konductor.rtk.package = pkgs.rtk)"
+      "konductor.rtk.posthook.enable requires an rtk build with the engine feature (konductor.rtk.package = pkgs.rtk.override { withEngine = true; }, which is unfree)"
       finalPackage;
   settings = finalSettings;
   inherit

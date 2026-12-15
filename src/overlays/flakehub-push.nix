@@ -8,7 +8,7 @@
 # as every other release record.
 #
 # Upstream builds with current stable Rust; the rust-overlay toolchain pinned
-# in versions.nix matches that (nixos-26.05 ships rustc 1.95.0).
+# in versions.nix matches that.
 #
 # Version bump procedure:
 #   Update flakehub-push.rev, hash, and cargoHash together in

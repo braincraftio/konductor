@@ -7,7 +7,7 @@ complete configuration isolation and reproducible builds.
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 <!-- sync-versions:begin badge -->
 
-[![NixOS 26.05](https://img.shields.io/badge/NixOS-26.05-5277C3?logo=nixos&logoColor=white)](https://nixos.org)
+[![NixOS 27.05](https://img.shields.io/badge/NixOS-27.05-5277C3?logo=nixos&logoColor=white)](https://nixos.org)
 <!-- sync-versions:end badge -->
 
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/braincraftio/konductor)
@@ -386,8 +386,7 @@ Auto-setup: Creates `$CARGO_HOME`. Adds `$CARGO_HOME/bin` to PATH.
 
 The Rust toolchain is not the nixpkgs-bundled `rustc`. It comes from oxalica/rust-overlay, which
 tracks upstream Rust releases independently and provides `rust-bin.stable."<version>"`. The version
-is pinned in `src/lib/versions.nix` and consumed by `src/packages/languages.nix` and
-`src/overlays/atuin.nix` (atuin's MSRV is above the channel `rustc`).
+is pinned in `src/lib/versions.nix` and consumed by `src/packages/languages.nix`.
 
 ### Dev Shell
 
@@ -713,9 +712,6 @@ nixpkgs.overlays = [ konductor.overlays.default ];
 
 The konductor overlay provides:
 
-- atuin pinned ahead of the locked nixpkgs to prevent SQLite migration skew across consumers: the
-  nixpkgs derivation with version, source and cargo hash overridden, so it substitutes from
-  cache.nixos.org where Hydra built it
 - k0s and k0sctl pinned ahead of both nixpkgs channels
 - code-server pre-built binary
 - unstable package namespace (`pkgs.unstable.*`)
@@ -774,7 +770,7 @@ Remote deployment via `--target-host` and `--build-host` works without additiona
 nix build .#qcow2
 ```
 
-NixOS 26.05 virtual machine image built with native nixpkgs image building. Cloud-init support for
+NixOS 27.05 virtual machine image built with native nixpkgs image building. Cloud-init support for
 AWS, GCP, Azure, and OpenStack provisioning.
 
 <details>
@@ -872,7 +868,7 @@ Cloud-init auto-setup:
 - Default devshell pre-built in image for instant shell entry
 - SSH sessions auto-enter devshell
 
-Configuration includes NixOS 26.05 with systemd-networkd (DHCP), cloud-init, OpenSSH, QEMU guest
+Configuration includes NixOS 27.05 with systemd-networkd (DHCP), cloud-init, OpenSSH, QEMU guest
 agent, virtio drivers for disk, network, balloon, RNG, and 9p.
 
 ---
@@ -959,7 +955,7 @@ graph TD
     A[flake.nix] --> B[systemBindings via lib.genAttrs]
     B --> C[nixpkgs + overlays]
     C --> D[rust-overlay]
-    C --> E[atuin/k0s/tuios overlays]
+    C --> E[k0s/tuios/rex overlays]
     C --> F[unstable namespace]
 
     B --> G[src/packages]
@@ -988,9 +984,9 @@ graph TD
 ### Data Flow
 
 ```text
-src/lib/versions.nix (SSOT: language versions, NixOS channel, atuin version)
+src/lib/versions.nix (SSOT: language versions, NixOS channel, release records)
     ↓
-src/overlays/ (atuin, k0s, tuios, code-server, unstable)
+src/overlays/ (k0s, tuios, rex, code-server, unstable)
     ↓
 src/config/ (hermetic tool configs, consumes src/harness/)
     ↓
@@ -1027,7 +1023,7 @@ flake.nix systemBindings
 │       └── .gitignore
 ├── src/
 │   ├── lib/
-│   │   ├── versions.nix         # SSOT: language versions, channel, atuin
+│   │   ├── versions.nix         # SSOT: language versions, channel, release records
 │   │   ├── users.nix            # User/group definitions
 │   │   ├── env.nix              # Environment variables
 │   │   ├── theme.nix            # Catppuccin Frappe palette SSOT
@@ -1037,7 +1033,6 @@ flake.nix systemBindings
 │   ├── overlays/
 │   │   ├── default.nix          # Overlay aggregation + composition
 │   │   ├── versions.nix         # pkgs.konductor.* namespace, pipx override
-│   │   ├── atuin.nix            # Atuin tip-of-spear pin, custom rustPlatform
 │   │   ├── k0s.nix              # k0sctl version pin
 │   │   ├── tuios.nix            # tuios from the upstream flake input
 │   │   └── code-server.nix      # Pre-built code-server binary
@@ -1108,14 +1103,13 @@ All versions centralized in `src/lib/versions.nix`:
 
 ```nix
 {
-  nixos = { channel = "26.05"; stateVersion = "26.05"; };
+  nixos = { channel = "27.05"; stateVersion = "26.05"; };
   languages = {
     python.version = "3.13";
     go.version = "1.27";
     node.version = "26";
     rust.version = "1.99.1";
   };
-  atuin = { version = "18.24.5"; hash = "sha256-..."; cargoHash = "sha256-..."; };
   kubernetes.k0s.version = "1.36";
 }
 ```
@@ -1126,8 +1120,7 @@ Bump procedure:
 
 1. Update each locally maintained release record in `src/lib/versions.nix`: version, source hash,
    dependency hash, wheel URL, and platform hashes together.
-2. Atuin uses `atuin.hash` and `atuin.cargoHash`; k0sctl uses `kubernetes.k0sctl.hash` and
-   `kubernetes.k0sctl.vendorHash`.
+2. k0sctl uses `kubernetes.k0sctl.hash` and `kubernetes.k0sctl.vendorHash`.
 3. Pulumi's CLI, Python SDK, and six provider SDKs/binaries share centralized release records.
    Update the wheel and platform archive hashes together.
 4. Flake-owned sources (including k0s, OpenCode, and rust-overlay) retain their revision and
@@ -1151,7 +1144,6 @@ For fixed-output dependency hash updates, temporarily set the corresponding hash
 `src/lib/versions.nix` to the all-zero SRI SHA-256, then build:
 
 ```bash
-nix build --no-link .#atuin.cargoDeps
 nix build --no-link .#k0sctl.goModules
 ```
 
@@ -1161,16 +1153,20 @@ temporary Nix expression or local path is needed.
 
 ### nixpkgs Fork
 
-The flake consumes `github:usrbinkat/nixpkgs/gssproxy-package-and-module`, a fork of nixos-26.05
-carrying 5 commits:
+The flake consumes `github:usrbinkat/nixpkgs/gssproxy-package-and-module`, a patch stack rebased
+onto nixpkgs master (27.05 development line). home-manager tracks master to match. The stack
+carries:
 
 - maintainer entry for usrbinkat
-- gssproxy package at 0.9.2 (GSSAPI credential proxy for NFS krb5p)
-- gssproxy NixOS module with S4U2Proxy integration test
-- lesscpy version bump 0.15.1 to 0.15.2 (eliminates pkg_resources on Python 3.14)
-- freeipa pkg_resources fix, patchShebangs ordering fix, --replace-fail migration
+- gssproxy daemon build at 0.9.2 (GSSAPI credential proxy for NFS krb5p: systemd unit, config
+  directories, proxymech) over upstream's client-library package
+- `nixos/gssproxy` module with an S4U2Proxy NFSv4 integration test (`nixosTests.nfs4.gssproxy`)
+- lesscpy 0.15.1 to 0.15.2 (no pkg_resources on Python 3.14), CLI version from package metadata
+- freeipa: no dead pkg_resources sed or makeapi/makeaci shebang patching
+- rtk `withEngine` (default false: Apache-2.0 build; true adds the BUSL-1.1 engine, unfree)
 
-When upstream nixpkgs merges these, switch to `github:NixOS/nixpkgs/nixos-26.05`.
+Each rebase drops commits upstream has absorbed (`git cherry -v origin/master`). When the stack is
+empty, switch to `github:NixOS/nixpkgs/master`.
 
 ### Flake Source Metadata
 

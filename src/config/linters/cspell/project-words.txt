@@ -302,6 +302,8 @@ macchina
 macvlan
 macvtap
 magick
+makeaci
+makeapi
 masq
 mattwparas
 mebibyte
@@ -425,6 +427,7 @@ pkill
 pkinit
 pname
 pnet
+polkit
 pollin
 porcelain
 posthook
@@ -439,6 +442,7 @@ prereqs
 prerouting
 prio
 procps
+proxymech
 pubconf
 pulumi
 pulumictl
