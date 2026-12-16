@@ -56,6 +56,7 @@ let
     export EDITOR=${env.EDITOR}
     export VISUAL=${env.VISUAL}
     export PAGER=${env.PAGER}
+    export BAT_STYLE=${env.BAT_STYLE}
 
     # Terminal
     export TERM=${env.TERM}
