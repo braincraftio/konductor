@@ -39,10 +39,6 @@ let
       url = "https://github.com/zenbu-labs/terminal-browser/releases/download/v${version}/terminal-browser-darwin-arm64.tar.gz";
       hash = versions.terminal-browser.hashes.aarch64-darwin;
     };
-    x86_64-darwin = {
-      url = "https://github.com/zenbu-labs/terminal-browser/releases/download/v${version}/terminal-browser-darwin-x64.tar.gz";
-      hash = versions.terminal-browser.hashes.x86_64-darwin;
-    };
   };
 
   platformSrc = srcs.${prev.stdenv.hostPlatform.system} or null;
@@ -63,6 +59,29 @@ else
       sourceRoot = ".";
       dontConfigure = true;
       dontBuild = true;
+
+      # Darwin: the release tarballs are written by macOS bsdtar and carry
+      # AppleDouble entries (._<name>) holding file metadata. GNU tar, the
+      # stdenv default unpacker, writes each as a regular file (229 in the
+      # v0.19.0 darwin-arm64 tarball), adding unsealed files inside the signed
+      # frameworks of terminal-browser.app: codesign reports "a sealed
+      # resource is missing or invalid" and the kernel kills the Electron
+      # executable at exec (Killed: 9). libarchive's bsdtar reads AppleDouble
+      # entries as metadata, as macOS does, and writes none. An empty
+      # unpackCmd falls through to stdenv's default unpacker on Linux.
+      unpackCmd = prev.lib.optionalString prev.stdenv.hostPlatform.isDarwin ''
+        bsdtar -xzf "$curSrc"
+      '';
+
+      # Darwin: fail the build if any AppleDouble file reached the tree, the
+      # condition that invalidates the bundle signature.
+      postUnpack = prev.lib.optionalString prev.stdenv.hostPlatform.isDarwin ''
+        appledouble=$(find "$sourceRoot" -name '._*' -print -quit)
+        if [ -n "$appledouble" ]; then
+          echo "AppleDouble file in the unpacked tree: $appledouble" >&2
+          exit 1
+        fi
+      '';
 
       # Do not run autoPatchelf automatically. pixel.node is a Rust cdylib
       # loaded via Node's native-addon dlopen; agent-browser may be statically
@@ -86,6 +105,9 @@ else
       ]
       ++ prev.lib.optionals prev.stdenv.hostPlatform.isLinux [
         prev.autoPatchelfHook
+      ]
+      ++ prev.lib.optionals prev.stdenv.hostPlatform.isDarwin [
+        prev.libarchive
       ];
 
       buildInputs = prev.lib.optionals prev.stdenv.hostPlatform.isLinux (

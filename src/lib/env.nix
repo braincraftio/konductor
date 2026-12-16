@@ -7,6 +7,10 @@
   EDITOR = "nvim";
   VISUAL = "nvim";
   PAGER = "bat";
+  # bat style for every invocation (cat alias and wrapper, PAGER, git pager):
+  # line numbers, Git change markers and the file name, without the grid,
+  # rule and snip borders, so copied output carries no border characters.
+  BAT_STYLE = "numbers,changes,header-filename";
 
   # ===========================================================================
   # Locale Configuration
