@@ -16,8 +16,8 @@
 # `version` directly; presentation is not stored here.
 #
 # nixos.channel is the release of the locked nixpkgs input (its lib/.version).
-# nixpkgs, nixvim and home-manager all track master, so a lock update that
-# crosses a release changes this value; no input URL changes.
+# nixpkgs and home-manager both track master, so a lock update that crosses a
+# release changes this value; no input URL changes.
 
 {
   nixos = {
@@ -99,13 +99,6 @@
   code-server = {
     version = "4.141.0";
     hash = "sha256-ZbzSC1JNA+sbWtt/NgJEWZ7w5bdAiaRqmC0ywHS5eik=";
-  };
-
-  # Terminal file transfer; built by src/packages/trzsz.nix.
-  trzsz = {
-    version = "1.2.0";
-    hash = "sha256-CokZAXT61UKSsKnzE5mPMdAZecGX/8mgDkG4yDSat5M=";
-    vendorHash = "sha256-eqQ5PpHNLp2QebC6fZcVYT9hHAeXfM6GLiji4WzGSRQ=";
   };
 
   # BrainCraft fork, built by src/programs/forgejo/runner.nix; source

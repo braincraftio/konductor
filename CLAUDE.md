@@ -14,10 +14,10 @@ home-manager modules. `src/lib/versions.nix` is the single source of truth for v
 
 ```bash
 nix develop              # default: core tools, no languages
-nix develop .#full       # all languages + IDE: Python, Go, Node, Rust, Neovim
+nix develop .#full       # all languages + IDE: Python, Go, Node, Rust, Helix
 nix develop .#konductor  # full + docker, qemu, libvirt (x86_64-linux)
 nix develop .#python     # language shells: python, go, node, rust
-nix develop .#dev        # IDE tools: neovim, tuios, lazygit
+nix develop .#dev        # IDE tools: helix, tuios, lazygit
 nix develop .#frontend   # konductor + Playwright + Tauri (x86_64-linux)
 ```
 
@@ -89,16 +89,19 @@ flake.nix outputs            devShells, packages, checks, apps, modules, qcow2, 
 
 - `src/lib/` versions, users, env, theme, aliases, shell content
 - `src/overlays/` `pkgs.konductor.*` (versions.nix), k0sctl, flakehub-push, terminal-browser,
-  beautiful-rust, tuios, vim-plugins, ttyd, code-server, `pkgs.unstable`
+  beautiful-rust, code-server, Rex (`pkgs.superlogical-rex`), `pkgs.unstable`; tuios comes from the
+  tuios flake input's `overlays.default`
 - `src/packages/` package composition; every target consumes it
-- `src/devshells/` shell definitions
-- `src/config/` hermetic linter, formatter, shell, and tool wrappers; the `tree` crate
+- `src/devshells/` shell definitions, `overrideAttrs` per shell
+- `src/config/` hermetic linter, formatter, shell, and tool wrappers that inject their store-path
+  configs; the `tree` crate
 - `src/harness/` shared `skill/` catalog plus Claude Code and OpenCode adapters; read
   `src/harness/README.md` before adding a skill or harness
-- `src/programs/` neovim (nixvim), tuios, ttyd, ghostty-web, restty-web, forgejo runner
+- `src/programs/` Helix on steelix with Steel plugins, Rex, tuios (`tuios.lib.configure`; tuios-web
+  is the web terminal), forgejo runner
 - `src/modules/` NixOS, nix-darwin, home-manager, domain, PKI, forgejo-runner modules
 - `src/apps/` `sync-versions`, `update-artifacts`, `update-prettier-astro-lock`
-- `src/qcow2/`, `src/oci/` image targets
+- `src/qcow2/` QCOW2 VM, native nixpkgs image building; `src/oci/` nix2container OCI image
 - `docs/developer_guide/` runme task definitions; `docs/ci/` the VM pipeline
 
 ### Shell hierarchy
@@ -111,7 +114,7 @@ base (default)
   ├── go        base + Go 1.27 + gopls + delve
   ├── node      base + Node 26 + pnpm + biome
   ├── rust      base + Rust 1.99.1 + cargo + clippy
-  ├── dev       base + neovim + tuios + IDE tools
+  ├── dev       base + helix + tuios + IDE tools
   ├── full      all languages + dev
   ├── konductor full + docker + qemu + libvirt, x86_64-linux
   └── frontend  konductor + Playwright + Tauri, x86_64-linux
@@ -123,7 +126,7 @@ base (default)
 
 ```text
 usrbinkat/nixpkgs gssproxy-package-and-module    patch stack on nixpkgs master (27.05)
-  ↑ nixpkgs input; nixvim and home-manager track master
+  ↑ nixpkgs input; home-manager tracks master
 flake.nix
   ↑ consumed by
 downstream flakes (konductor.url = github:braincraftio/konductor)

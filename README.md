@@ -14,11 +14,6 @@ complete configuration isolation and reproducible builds.
 
 ---
 
-![Konductor development environment](docs/images/konductor-neovim-dashboard.png) <sup>Neovim with
-snacks.nvim dashboard, file explorer, and integrated tooling</sup>
-
----
-
 ## Overview
 
 Konductor is a Nix flake providing reproducible, multi-target development environments for polyglot
@@ -102,7 +97,7 @@ nix develop github:braincraftio/konductor#full
 nix profile install github:braincraftio/konductor
 ```
 
-This installs the full konductor toolset (200+ CLI tools, neovim, tuios, atuin, all language
+This installs the full konductor toolset (200+ CLI tools, helix, tuios, atuin, all language
 toolchains) into your user profile at `~/.local/state/nix/profiles/profile`. Tools are available in
 your PATH across all sessions without entering a devshell.
 
@@ -276,7 +271,7 @@ overlays.
 | `go`        | `nix develop .#go`        | Go dev           | gopls, delve, gotools, goreleaser, git-cliff          |
 | `node`      | `nix develop .#node`      | Node.js dev      | pnpm, yarn, bun, `typescript-language-server`         |
 | `rust`      | `nix develop .#rust`      | Rust dev         | cargo, clippy, rust-analyzer, cargo-watch, cargo-edit |
-| `dev`       | `nix develop .#dev`       | IDE tools        | Neovim, tuios, lazygit, opencode                      |
+| `dev`       | `nix develop .#dev`       | IDE tools        | Helix, tuios, lazygit, opencode                       |
 | `full`      | `nix develop .#full`      | Everything       | All languages + IDE                                   |
 | `konductor` | `nix develop .#konductor` | Self-hosting     | full + docker/qemu/libvirt                            |
 | `frontend`  | `nix develop .#frontend`  | UI dev           | konductor + Playwright + Tauri                        |
@@ -293,7 +288,7 @@ base (default)
   ├── go        base + Go 1.27 + gopls + delve
   ├── node      base + Node 26 + pnpm + biome
   ├── rust      base + Rust 1.99.1 + cargo + clippy
-  ├── dev       base + neovim + tuios + IDE tools
+  ├── dev       base + helix + tuios + IDE tools
   ├── full      all languages + dev
   ├── konductor full + docker + qemu + libvirt, x86_64-linux
   └── frontend  konductor + Playwright + Tauri, x86_64-linux
@@ -330,7 +325,7 @@ Python development environment. The interpreter series is `languages.python.vers
 ensures the same Python version across all konductor surfaces regardless of channel.
 
 Language packages (added by the `python` shell): Python, uv, poetry, pipx, pip, ipython, pytest,
-cryptography, pylatexenc
+cryptography
 
 Linters and formatters (from base shell, available in all shells): ruff (lint, import sorting,
 format), mypy, bandit
@@ -397,11 +392,17 @@ is pinned in `src/lib/versions.nix` and consumed by `src/packages/languages.nix`
 
 IDE-focused environment without language runtimes.
 
-Packages: Neovim (nixvim with 31 plugins, 12 LSP servers, Catppuccin Frappe theme), tuios (daemon
-sessions as `k9`, `ctrl+a` leader with tmux-preset keys, Ctrl-hjkl across Neovim splits and panes,
-nest mode on F12, command palette on `ctrl+a P`, tuios-web browser access), lazygit, htop, macchina,
-bat, eza, dust. Ctrl-j/k move between panes outside Neovim, so fzf moves with Ctrl-n/Ctrl-p and the
-arrow keys inside tuios.
+Packages: Helix on steelix (Steel plugins, workspace trust, store-pinned language servers and
+treefmt formatters, Catppuccin Frappe theme), tuios (daemon sessions as `k9`, `ctrl+a` leader with
+tmux-preset keys, Ctrl-hjkl across panes, nest mode on F12, command palette on `ctrl+a P`, tuios-web
+browser access), lazygit, htop, macchina, bat, eza, dust. Ctrl-j/k move between panes, so fzf moves
+with Ctrl-n/Ctrl-p and the arrow keys inside tuios.
+
+Helix reads its Konductor config.toml unless `~/.config/helix/config.toml` exists. Konductor's
+language servers and formatters are compiled into Helix's built-in languages, so
+`~/.config/helix/languages.toml` and a trusted workspace's `.helix/languages.toml` layer over them.
+Steel loads `~/.config/helix/helix.scm` and `init.scm` when both exist and the Konductor plugin set
+otherwise.
 
 Personal tuios settings go in `~/.config/tuios/local.toml`, which wins over the Konductor config. A
 `~/.config/tuios/config.toml` of your own replaces the Konductor config entirely.
@@ -413,10 +414,9 @@ LSP servers (from ide.nix): lua-language-server, nil
 MCP servers (packages in devshell, configured via `.mcp.json` for Claude Code): `github-mcp-server`,
 `gitea-mcp-server`, `mcp-k8s-go`, `mcp-nixos`, `deepwiki` (HTTP)
 
-Neovim dependencies: tree-sitter, imagemagick, ghostscript, tectonic, mermaid-cli, lua 5.1 with
-luarocks. Repository discovery uses Konductor's Rust `tree` renderer with line totals, Git status,
-omission provenance, and `.tree.toml` configuration; see
-[Repository tree](docs/developer_guide/TREE.md).
+Document and request tooling: hurl, tree-sitter, imagemagick, ghostscript, tectonic, mermaid-cli.
+Repository discovery uses Konductor's Rust `tree` renderer with line totals, Git status, omission
+provenance, and `.tree.toml` configuration; see [Repository tree](docs/developer_guide/TREE.md).
 
 Use case: Projects that provide their own language tooling via a project-local flake. The dev shell
 gives the IDE without conflicting with project-managed language versions.
@@ -670,7 +670,7 @@ The `extraSpecialArgs` threading passes the entire konductor flake output to all
 konductor home-manager module uses it to access:
 
 - `konductor.inputs.catppuccin.packages.${system}` for k9s theme sources
-- `konductor.inputs` for nixvim neovim configuration
+- `konductor.inputs.helix-plugins` for the Helix Steel plugin derivations
 - `konductor.inputs.nixpkgs.lib` for program builders
 
 ### nix-darwin
@@ -713,7 +713,6 @@ nixpkgs.overlays = [ konductor.overlays.default ];
 The konductor overlay provides:
 
 - k0s and k0sctl pinned ahead of both nixpkgs channels
-- ttyd with embedded Nerd Fonts for web terminal
 - code-server pre-built binary
 - unstable package namespace (`pkgs.unstable.*`)
 
@@ -896,7 +895,7 @@ User model:
 - `kc2admin` (UID 1001): Admin user with passwordless sudo (wheel group)
 - `kc2` (UID 1002): Unprivileged user for CI/CD workflows
 
-Includes: Core tools, network utilities, linters, formatters, Neovim, tuios
+Includes: Core tools, network utilities, linters, formatters, Helix, tuios
 
 Excludes: Language runtimes. Use `nix develop konductor#{python,go,node,rust}` inside the container.
 
@@ -912,9 +911,11 @@ nix flake check
 
 8 independent version checks, each depending only on its own package closure:
 
-- `nvim`: `nvim --version`
-- `tuios`: `tuios --version`, and `tuios config origin` attributes the leader key, Neovim navigation
-  and the start session to the Konductor `konductor.toml`
+- `helix`: `hx --version`, and `hx --health` resolves the ruff, nil, nixd and nixfmt wrappers and
+  the delve and lldb-dap debug adapters to their store paths
+- `tuios`: `tuios --version`, and `tuios config origin` attributes the leader key, editor pane
+  navigation and the start session to the Konductor settings file `nix.toml` that
+  `tuios.lib.configure` writes
 - `git`: `git --version`
 - `jq`: `jq --version`
 - `rg`: `rg --version`
@@ -954,7 +955,7 @@ graph TD
     A[flake.nix] --> B[systemBindings via lib.genAttrs]
     B --> C[nixpkgs + overlays]
     C --> D[rust-overlay]
-    C --> E[k0s/ttyd overlays]
+    C --> E[k0s/tuios/rex overlays]
     C --> F[unstable namespace]
 
     B --> G[src/packages]
@@ -985,18 +986,18 @@ graph TD
 ```text
 src/lib/versions.nix (SSOT: language versions, NixOS channel, release records)
     ↓
-src/overlays/ (k0s, ttyd, code-server, vim-plugins, unstable)
+src/overlays/ (k0s, tuios, rex, code-server, unstable)
     ↓
 src/config/ (hermetic tool configs, consumes src/harness/)
     ↓
 src/packages/ (category-based composition: core, cli, languages, linters, formatters, ai, ide)
     ↓
-src/programs/ (neovim via nixvim, tuios, ttyd, ghostty-web)
+src/programs/ (helix on steelix, tuios, forgejo)
     ↓
 flake.nix systemBindings
     ├── devShells.{default,python,go,node,rust,dev,full,konductor,frontend}
     ├── packages.{default,oci,qcow2}
-    ├── checks.{nvim,tuios,git,jq,rg,atuin,starship,kubectl,bundleCheck}
+    ├── checks.{helix,tuios,git,jq,rg,atuin,starship,kubectl,bundleCheck}
     ├── nixosConfigurations.konductor
     ├── nixosModules.{default,k0s}
     ├── homeModules.default
@@ -1033,9 +1034,8 @@ flake.nix systemBindings
 │   │   ├── default.nix          # Overlay aggregation + composition
 │   │   ├── versions.nix         # pkgs.konductor.* namespace, pipx override
 │   │   ├── k0s.nix              # k0sctl version pin
-│   │   ├── ttyd.nix             # ttyd with embedded Nerd Fonts, OSC 52 fix
-│   │   ├── code-server.nix      # Pre-built code-server binary
-│   │   └── vim-plugins.nix      # claude-code-nvim patches
+│   │   ├── tuios.nix            # tuios from the upstream flake input
+│   │   └── code-server.nix      # Pre-built code-server binary
 │   ├── packages/
 │   │   ├── default.nix          # SSOT: package composition (default, fullPackages)
 │   │   ├── core.nix             # POSIX utilities
@@ -1047,8 +1047,7 @@ flake.nix systemBindings
 │   │   ├── ide.nix              # IDE enhancements
 │   │   ├── konductor.nix        # Self-hosting: qemu, libvirt, OVMF
 │   │   ├── pulumi.nix           # Pulumi Python SDK
-│   │   ├── ansible/             # Ansible toolchain
-│   │   └── trzsz.nix            # trzsz-go file transfer
+│   │   └── ansible/             # Ansible toolchain
 │   ├── devshells/
 │   │   ├── default.nix          # Exports all 9 shells
 │   │   ├── base.nix             # Foundation shell
@@ -1061,12 +1060,9 @@ flake.nix systemBindings
 │   │   ├── konductor.nix        # full + self-hosting + banner
 │   │   └── frontend.nix         # konductor + Playwright + Tauri
 │   ├── programs/
-│   │   ├── neovim/              # nixvim config (31 plugins, 12 LSPs)
-│   │   ├── tuios/               # tuios config, dock components, wrapper
-│   │   ├── ttyd/                # Web terminal with theme SSOT
-│   │   ├── ghostty-web/         # Browser terminal (experimental)
-│   │   ├── forgejo/             # Forgejo runner + CLI
-│   │   └── shell/               # bash wrapper
+│   │   ├── helix/               # steelix, languages, settings, Steel plugins, runtime
+│   │   ├── tuios/               # tuios and tuios-web config, dock components, wrapper
+│   │   └── forgejo/             # Forgejo runner + CLI
 │   ├── harness/
 │   │   ├── default.nix          # Shared catalog and harness composition
 │   │   ├── skill/               # One directory per shared skill ID
@@ -1139,7 +1135,7 @@ Individual package outputs share the same evaluated package set as the devshells
 ```bash
 nix build .#atuin .#k0sctl .#terminal-browser .#opencode
 nix build .#mitogen .#ansible .#python-env .#pulumi .#pulumi-cli
-nix build .#trzsz .#forgejo-runner
+nix build .#forgejo-runner
 nix build .#k0s          # Linux
 nix build .#code-server  # x86_64-linux
 ```
@@ -1158,8 +1154,8 @@ temporary Nix expression or local path is needed.
 ### nixpkgs Fork
 
 The flake consumes `github:usrbinkat/nixpkgs/gssproxy-package-and-module`, a patch stack rebased
-onto nixpkgs master (27.05 development line). nixvim and home-manager track master to match. The
-stack carries:
+onto nixpkgs master (27.05 development line). home-manager tracks master to match. The stack
+carries:
 
 - maintainer entry for usrbinkat
 - gssproxy daemon build at 0.9.2 (GSSAPI credential proxy for NFS krb5p: systemd unit, config
@@ -1420,7 +1416,8 @@ MIT License. See [LICENSE](LICENSE).
 
 ---
 
-[Nix Flakes](https://nixos.wiki/wiki/Flakes) | [nixvim](https://github.com/nix-community/nixvim) |
+[Nix Flakes](https://nixos.wiki/wiki/Flakes) | [Helix](https://helix-editor.com) |
+[helix-plugins-nix](https://codeberg.org/maxschipper/helix-plugins-nix) |
 [nix2container](https://github.com/nlewo/nix2container) |
 [k0s-nix](https://github.com/nix-community/k0s-nix) |
 [rust-overlay](https://github.com/oxalica/rust-overlay) |

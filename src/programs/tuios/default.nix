@@ -2,29 +2,32 @@
 # tuios terminal multiplexer with the Konductor configuration.
 #
 # Configuration delivery:
-#   tuios has no --config flag. It resolves tuios/config.toml through
-#   XDG_CONFIG_HOME, then XDG_CONFIG_DIRS (internal/config/userconfig.go,
-#   GetConfigPath). The wrapper prefixes XDG_CONFIG_DIRS with a store
-#   directory whose tuios/config.toml includes, in order:
-#     1. konductor.toml          read-only Konductor settings (this file)
-#     2. ?~/.config/tuios/local.toml   optional, writable, wins over 1
-#   Settings-page and set-config writes go to local.toml when it exists
-#   (CONFIGURATION.md "Where tuios writes a change"). A user-owned
-#   ~/.config/tuios/config.toml takes precedence over the whole store
-#   config, as `tmux -f` bypassed the tmux wrapper.
+#   tuios.lib.configure (the tuios flake input, nix/lib.nix) wraps tuios and
+#   tuios-web with XDG_CONFIG_DIRS prefixed by a store directory whose
+#   tuios/config.toml includes, in order:
+#     1. nix.toml                       these settings, read-only
+#     2. ?~/.config/tuios/local.toml    optional, writable, wins over 1
+#   Settings-page and set-config writes go to local.toml when it exists. A
+#   user-owned ~/.config/tuios/config.toml takes precedence over the whole
+#   store config, as `tmux -f` bypassed the tmux wrapper.
 #
 # Pane navigation:
 #   Ctrl-h/j/k/l are the terminal-mode focus keys. With nvim_navigation on,
-#   tuios forwards them to the focused pane; Neovim and OpenCode move inside
-#   their own splits and hand the edge back with
-#   OSC 7777;tuios-nvim-navigator;focus;<direction> (KEYBINDINGS.md,
-#   "Neovim pane navigation").
+#   tuios forwards them to a focused pane whose program announced itself over
+#   the navigator protocol. That program moves inside its own splits and hands
+#   the edge back with OSC 7777;tuios-nvim-navigator;focus;<direction>, as
+#   KEYBINDINGS.md "Neovim pane navigation" specifies. Every other pane moves
+#   tuios focus directly.
 
-{ pkgs, lib, ... }:
+{
+  pkgs,
+  lib,
+  tuiosLib,
+  ...
+}:
 
 let
   theme = import ../../lib/theme.nix;
-  toml = pkgs.formats.toml { };
 
   # Pane shell: no preferred_shell. The attaching client's $SHELL becomes the
   # session's shell (internal/session/daemon_handlers.go handleAttach), and
@@ -80,11 +83,11 @@ let
       preset = "tmux";
       leader_key = "ctrl+a";
       nest_exit_key = "f12";
-      # Ctrl-p stays with the program in the pane (readline, Neovim, fish,
-      # fzf); the palette is on the leader, ctrl+a P.
+      # Ctrl-p stays with the program in the pane, such as readline, Helix,
+      # fish and fzf. The palette sits on the leader as ctrl+a P.
       global.command_palette = [ ];
       # Ctrl-hjkl reach only a program that announced itself over the
-      # navigator protocol (Neovim here). fzf does not, so it moves with
+      # navigator protocol. fzf never announces, so fzf moves with
       # Ctrl-n/Ctrl-p and the arrows inside tuios.
       terminal_mode = {
         terminal_focus_left = [ "ctrl+h" ];
@@ -145,31 +148,9 @@ let
     };
   };
 
-  konductorToml = toml.generate "konductor.toml" settings;
-
-  configDir = pkgs.runCommand "konductor-tuios-config" { } ''
-    mkdir -p $out/tuios
-    cp ${konductorToml} $out/tuios/konductor.toml
-    cp ${
-      toml.generate "config.toml" {
-        include = [
-          "konductor.toml"
-          "?~/.config/tuios/local.toml"
-        ];
-      }
-    } $out/tuios/config.toml
-  '';
-
-  tuiosWrapped = pkgs.symlinkJoin {
-    name = "konductor-tuios-${pkgs.tuios.version}";
-    paths = [ pkgs.tuios ];
-    nativeBuildInputs = [ pkgs.makeWrapper ];
-    postBuild = ''
-      for bin in tuios tuios-web; do
-        wrapProgram $out/bin/$bin --prefix XDG_CONFIG_DIRS : ${configDir}
-      done
-    '';
-    inherit (pkgs.tuios) meta;
+  tuiosWrapped = tuiosLib.configure {
+    inherit pkgs settings;
+    package = pkgs.tuios;
   };
 
 in
@@ -177,6 +158,6 @@ in
   packages = [ tuiosWrapped ];
   package = tuiosWrapped;
   shellHook = "";
-  env.KONDUCTOR_TUIOS_CONFIG = "${configDir}/tuios/config.toml";
-  config = configDir;
+  env.KONDUCTOR_TUIOS_CONFIG = "${tuiosWrapped.configDir}/tuios/config.toml";
+  config = tuiosWrapped.configDir;
 }

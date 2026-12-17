@@ -14,7 +14,7 @@ from pathlib import Path
 # =====================================================================
 # These paths are the API contract between PKI and all consumers.
 # Changing these requires updating: pki.nix, qcow2/default.nix,
-# ttyd.nix, ghostty-web.nix, Pulumi models, cloud-init templates.
+# lib/cert-precedence.nix, Pulumi models, cloud-init templates.
 
 PKI_BASE = Path("/etc/konductor/pki")
 PKI_VM_DIR = PKI_BASE / "vm"

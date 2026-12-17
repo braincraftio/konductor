@@ -33,6 +33,16 @@ pkgs.mkShell {
   packages = packages.default ++ [ pkgs.nix ];
 
   shellHook = ''
+    # mkShell's python setup hook exports PYTHONPATH from the site-packages
+    # of every Python application in the shell (awscli2, pre-commit, ...),
+    # built for nixpkgs' default interpreter. Inherited by Konductor's pinned
+    # interpreter (packages.pythonEnv), those paths shadow its own packages
+    # and native modules fail to import (rpds.rpds). The pinned interpreter
+    # is a withPackages environment and every Python tool has its own
+    # launcher, so nothing in the shell reads it. Cleared before the agent
+    # terminal guard so every terminal gets it.
+    unset PYTHONPATH
+
     # =========================================================================
     # IDE Agent Terminal Guard (MUST BE FIRST)
     # =========================================================================

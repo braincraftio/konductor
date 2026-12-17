@@ -2,22 +2,47 @@
 # Aggregates program exports
 #
 # Programs:
-#   neovim      - NixVim-configured editor
+#   helix       - Helix editor on steelix with Konductor languages and settings
 #   tuios       - Terminal multiplexer, Catppuccin Frappé, tmux-preset keys
-#   forgejo     - Git forge tooling (server, runner, cli)
-#   ttyd        - Web terminal with Catppuccin Frappé theme
-#   ghostty-web - Browser-accessible terminal (experimental, requires feature flag)
+#   forgejo     - Git forge tooling for the server, runner and cli
+#   rex         - Rex terminal multiplexer and session server, vendor flake
+#
+# config is src/config with the wrapped formatters, linters and language
+# servers that Helix runs. languages is src/packages/languages.nix as the
+# caller's src/packages composes it, so a consumer's extraPythonPackages reach
+# pyright. rex takes the rex-hx build from helix, so the Rex-side Lua and the
+# Helix-side cog come from one derivation.
 
 {
   pkgs,
   lib,
   inputs,
+  config,
+  languages,
 }:
 
+let
+  helix = import ./helix {
+    inherit
+      pkgs
+      lib
+      config
+      languages
+      ;
+    catppuccinSources = inputs.catppuccin.packages.${pkgs.stdenv.hostPlatform.system};
+    helixPluginsSrc = inputs.helix-plugins;
+    rexHxSrc = inputs.rex-hx;
+  };
+in
 {
-  neovim = import ./neovim { inherit pkgs lib inputs; };
-  tuios = import ./tuios { inherit pkgs lib; };
+  inherit helix;
+  tuios = import ./tuios {
+    inherit pkgs lib;
+    tuiosLib = inputs.tuios.lib;
+  };
   forgejo = import ./forgejo { inherit pkgs lib inputs; };
-  ttyd = import ./ttyd { inherit pkgs lib; };
-  ghostty-web = import ./ghostty-web { inherit pkgs lib; };
+  rex = import ./rex {
+    inherit pkgs lib;
+    inherit (helix.package.plugins) rexHx;
+  };
 }

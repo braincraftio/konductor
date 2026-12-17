@@ -126,8 +126,6 @@ result-*
 # =============================================================================
 INCOMPLETE.md
 TASKS*.md
-checkhealth*
-*.nixvim
 scratch/
 notes/
 tmp.tmp/

@@ -94,7 +94,6 @@ update() {
 }
 
 update k0sctl
-update trzsz
 update flakehub-push --version=branch
 update code-server --system x86_64-linux
 

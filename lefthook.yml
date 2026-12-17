@@ -171,6 +171,8 @@ pre-commit:
 
 commit-msg:
   jobs:
+    # --strict, as runme lint:commits runs in CI: a warning fails the commit
+    # here instead of the pull request.
     - name: conventional-commits
-      run: commitlint --edit {1}
+      run: commitlint --strict --edit {1}
       tags: [commits]

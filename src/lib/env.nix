@@ -4,8 +4,8 @@
   # ===========================================================================
   # Editor Configuration
   # ===========================================================================
-  EDITOR = "nvim";
-  VISUAL = "nvim";
+  EDITOR = "hx";
+  VISUAL = "hx";
   PAGER = "bat";
   # bat style for every invocation (cat alias and wrapper, PAGER, git pager):
   # line numbers, Git change markers and the file name, without the grid,

@@ -5,6 +5,8 @@
   nixpkgs-unstable,
   k0s-nix,
   tuios,
+  rex,
+  nixpkgs-steel,
   ...
 }:
 
@@ -30,14 +32,18 @@
   # beautiful-rust — pinned Rust skills, references, and lint presets
   (import ./beautiful-rust.nix)
 
-  # tuios terminal multiplexer from the upstream flake input
-  (import ./tuios.nix { src = tuios; })
+  # steel on aarch64-linux from nixpkgs-steel, Hydra's last built revision:
+  # nixpkgs 0.8.3 segfaults there in its install phase; removal procedure
+  # in ./steel.nix.
+  (import ./steel.nix { inherit nixpkgs-steel; })
 
-  # Vim plugin fixes (lualine sandbox test failures)
-  (import ./vim-plugins.nix)
+  # tuios terminal multiplexer (pkgs.tuios) from the tuios flake input's
+  # overlay: its tuios.nix built against this package set
+  tuios.overlays.default
 
-  # ttyd with embedded Nerd Fonts for web terminal
-  (import ./ttyd.nix)
+  # Superlogical's Rex with completions and its agent skill
+  # (pkgs.superlogical-rex) from the rex flake input
+  (import ./rex.nix { inherit rex; })
 
   # Pre-built code-server binary (avoids 2-4 hour source build)
   (import ./code-server.nix)

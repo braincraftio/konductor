@@ -2,8 +2,29 @@
 # Home Manager module - full konductor development environment
 #
 # Provides the complete konductor experience in a persistent user environment:
-# packages, IDE tools (neovim, tuios, ttyd), hermetic shell configuration
+# packages, IDE tools (helix, tuios), hermetic shell configuration
 # (bash, starship, atuin, git), and environment variables.
+#
+# Rex is opt-in. A host may already run Rex from Superlogical's apt or rpm
+# package, whose rex.socket starts the server, or from Rex.app on macOS,
+# which runs the server and ships the CLI. A second rex on PATH, or a unit
+# in ~/.config/systemd/user that shadows the packaged rex.service, breaks
+# those setups. konductor.rex drives the vendor's home-manager module,
+# imported from the rex input:
+#   konductor.rex.enable         programs.rex: the CLI, ~/.terminfo entries
+#                                and the ssh guard (needs programs.ssh.enable)
+#   konductor.rex.package        the rex to install; null when Rex comes from
+#                                elsewhere, which installs no binary or entry
+#   konductor.rex.server.enable  services.rex: the personal server as a
+#                                systemd user service, Linux only
+#   konductor.rex.helix.enable   with the server: REX_CONFIG names
+#                                Konductor's layered init, which loads
+#                                rex-hx (Ctrl-h/j/k/l between Rex panes and
+#                                Helix) and then ~/.config/rex/init.lua; the
+#                                account's file stays its own
+#   konductor.rex.helix.settings rex-hx setup{} options (move, resize,
+#                                close, editor_names, wrap, …)
+# services.rex.environment.REX_CONFIG set by the account replaces Konductor's.
 #
 # Usage in consumer flake.nix:
 #   inputs.konductor.url = "github:braincraftio/konductor";
@@ -17,7 +38,7 @@
 #   };
 #
 # The konductor flake input is passed via extraSpecialArgs to provide
-# access to catppuccin theme sources and nixvim (same pattern as devshells + qcow2).
+# access to catppuccin theme sources (same pattern as devshells + qcow2).
 
 {
   config,
@@ -57,11 +78,13 @@ let
     atuinPackage = cfg.atuin.package;
   };
 
-  # Programs (neovim, tuios, ttyd) — needs flake inputs for nixvim
+  # Programs (helix, tuios, rex) — needs flake inputs (catppuccin, helix-plugins, forgejo, rex)
   programs = import ../programs {
     inherit pkgs;
     inherit (konductor) inputs;
     inherit (konductor.inputs.nixpkgs) lib;
+    config = konductorConfig;
+    inherit (packages) languages;
   };
 
   # Packages for IDE tools
@@ -71,9 +94,87 @@ let
   };
 in
 {
-  options.konductor = common.mkOptions { inherit pkgs; };
+  imports = [ konductor.inputs.rex.homeManagerModules.default ];
+
+  options.konductor = lib.recursiveUpdate (common.mkOptions { inherit pkgs; }) {
+    rex = {
+      enable = lib.mkEnableOption "Rex through the vendor's home-manager module (CLI, terminfo, ssh guard)";
+      package = lib.mkOption {
+        type = lib.types.nullOr lib.types.package;
+        default = programs.rex.package;
+        defaultText = lib.literalExpression "konductor.packages.\${system}.rex";
+        description = ''
+          The rex to install: Konductor's build of the vendor release with
+          shell completions. null when Rex is installed another way, such as
+          the apt or rpm package or Rex.app; the module then installs no
+          binary, terminfo entry or ssh guard.
+        '';
+      };
+      server.enable = lib.mkEnableOption ''
+        the personal Rex server as a systemd user service (Linux only). Leave
+        off on a host whose distro package provides rex.socket and
+        rex.service; this unit would shadow them
+      '';
+      helix = {
+        enable = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = ''
+            Whether Konductor's Rex configuration loads rex-hx, so Ctrl-h/j/k/l
+            pass to a Helix pane and move Rex focus from every other pane. The
+            configuration reaches the server that konductor.rex.server.enable
+            runs, and loads ~/.config/rex/init.lua after Konductor's bindings,
+            so that file can rebind or unbind them.
+          '';
+        };
+        settings = lib.mkOption {
+          type = lib.types.attrsOf lib.types.anything;
+          default = { };
+          example = lib.literalExpression ''
+            {
+              move = true;
+              resize = true;
+              close = "alt+w";
+            }
+          '';
+          description = ''
+            Options for rex-hx's setup() in rex/rex-hx.lua: focus, move, resize
+            and close keys, wrap, prevent_zoom_exit, resize_amount,
+            editor_names and ps_fallback. Rendered with lib.generators.toLua.
+          '';
+        };
+      };
+    };
+  };
 
   config = lib.mkIf cfg.enable {
+    assertions = [
+      {
+        assertion = cfg.rex.server.enable -> cfg.rex.enable;
+        message = "konductor.rex.server.enable requires konductor.rex.enable.";
+      }
+      {
+        assertion = cfg.rex.server.enable -> cfg.rex.package != null;
+        message = ''
+          konductor.rex.server.enable requires konductor.rex.package. With
+          package = null, Rex comes from elsewhere, and its own units run the
+          server.
+        '';
+      }
+    ];
+
+    services.rex = {
+      inherit (cfg.rex.server) enable;
+      environment.REX_CONFIG = lib.mkDefault (
+        toString (
+          programs.rex.mkInit {
+            helix = cfg.rex.helix.enable;
+            inherit (cfg.rex.helix) settings;
+          }
+        )
+      );
+    };
+
     home = {
       # Full devshell packages (SSOT: packages/default.nix fullPackages)
       packages =
@@ -96,7 +197,7 @@ in
           atuinSettings = common.mkAtuinSettings cfg.atuin;
           atuinPackage = cfg.atuin.package;
         }
-        # IDE programs: neovim, tuios, ttyd
+        # IDE programs: helix, tuios
         ++ common.mkPrograms { inherit programs packages; }
         # Atuin shell history (mirrors konductor.nix:47)
         ++ konductorConfig.shell.atuin.packages;
@@ -148,7 +249,12 @@ in
       shellAliases = common.mkAliases;
     };
 
-    programs.bash = common.mkBashConfig;
-    programs.readline = common.mkReadlineConfig;
+    programs = {
+      bash = common.mkBashConfig;
+      readline = common.mkReadlineConfig;
+      rex = {
+        inherit (cfg.rex) enable package;
+      };
+    };
   };
 }

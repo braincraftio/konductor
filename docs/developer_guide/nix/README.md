@@ -376,7 +376,7 @@ echo ""
 echo "Usage:"
 echo "  nix develop konductor#full"
 echo "  nix build konductor#qcow2"
-echo "  nix run konductor#nvim"
+echo "  nix run konductor#helix"
 ```
 
 `runme run nix:registry:add`

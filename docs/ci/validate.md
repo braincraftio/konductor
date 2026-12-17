@@ -14,7 +14,7 @@ Deploy VM to KubeVirt, validate SSH, services, and Forgejo runner workflow.
 ## Contents
 
 - [validate:deploy](#validatedeploy) — Deploy + SSH test
-- [validate:services](#validateservices) — Web terminal health checks
+- [validate:services](#validateservices) — tuios-web health checks
 - [validate:runner](#validaterunner) — Forgejo runner workflow test
 
 ---
@@ -44,14 +44,13 @@ mise run dev:k8s:konductor:validate
 
 ## validate:services
 
-Test web terminal services via port-forward (non-blocking).
+Test each per-user tuios-web instance through a port-forward (non-blocking).
 
-**Services tested:**
-
-- `ttyd` (port 7681) - xterm.js terminal (readonly)
-- `ghostty-web` (port 7682) - ghostty WASM terminal (readonly)
-- `ttyd-rw` (port 7683) - xterm.js terminal (writable)
-- `ghostty-web-rw` (port 7684) - ghostty WASM terminal (writable)
+konductor-init starts one `konductor-tuios@<user>` instance per user that `services.toml` enables,
+on port `port_bases.tuios + (uid - 1000)`. The task asks the VM for the running instances and their
+ports, forwards each port, and checks that tuios-web answers HTTPS. tuios-web serves TLS from the
+VM's certificate chain and asks every browser for a password, so any HTTP status shows a live
+server; no answer at all is the failure.
 
 **Note:** This check is non-blocking. Failures generate warnings but don't fail the pipeline.
 Services may still be starting.
@@ -61,6 +60,10 @@ Services may still be starting.
 ```bash {"name":"k9:ci:qcow2:validate:services","excludeFromRunAll":"true","tag":"k9:ci:qcow2:validate,k9:ci:pipeline:all,type:entry,requires:k8s"}
 set -eo pipefail
 
+NAMESPACE="konductor"
+VMI="vmi/konductor"
+WARNINGS=0
+
 pkill -f "virtctl port-forward.*konductor" 2>/dev/null || true
 
 cleanup() {
@@ -69,55 +72,53 @@ cleanup() {
 trap cleanup EXIT
 
 echo "═══════════════════════════════════════════════════════════════════════════"
-echo "  validate:services — Web Terminal Health Check"
+echo "  validate:services — tuios-web Health Check"
 echo "═══════════════════════════════════════════════════════════════════════════"
-echo ""
-echo "  Services:"
-echo "    ttyd readonly     (7681) - xterm.js terminal"
-echo "    ghostty-web readonly (7682) - ghostty WASM terminal"
-echo "    ttyd writable     (7683) - xterm.js terminal (rw)"
-echo "    ghostty-web writable (7684) - ghostty WASM terminal (rw)"
 echo ""
 echo "  Note: This check is non-blocking. Failures are warnings only."
 echo ""
 
-NAMESPACE="konductor"
-VMI="vmi/konductor"
-WARNINGS=0
+# One "user port" line per running konductor-tuios@ instance. The port comes
+# from the env file konductor-init writes for the instance.
+INSTANCES=$(virtctl ssh "kc2admin@${VMI}" -n "$NAMESPACE" -c '
+    for unit in $(systemctl list-units --plain --no-legend --state=active "konductor-tuios@*" | cut -d" " -f1); do
+        user=${unit#konductor-tuios@}
+        user=${user%.service}
+        port=$(sed -n "s/^PORT=//p" "/var/lib/konductor/env/konductor-tuios@${user}.env")
+        echo "$user $port"
+    done' 2>/dev/null) || true
 
-SERVICES=(
-    "ttyd:7681:<!DOCTYPE html>"
-    "ghostty-web:7682:<!DOCTYPE html>"
-    "ttyd-rw:7683:<!DOCTYPE html>"
-    "ghostty-web-rw:7684:<!DOCTYPE html>"
-)
+if [ -z "$INSTANCES" ]; then
+    echo "⚠ No active konductor-tuios@ instances (services.toml enables none, or they are starting)"
+    exit 0
+fi
 
-for svc in "${SERVICES[@]}"; do
-    IFS=':' read -r name port expected <<< "$svc"
-    echo "▶ Testing ${name} (port ${port})..."
+while read -r user port; do
+    echo "▶ Testing tuios-web for ${user} (port ${port})..."
 
     virtctl port-forward --namespace="$NAMESPACE" "$VMI" "${port}:${port}" &
     PF_PID=$!
     sleep 2
 
-    if curl -sf --max-time 5 "http://localhost:${port}/" 2>/dev/null | grep -q "$expected"; then
-        echo "  ✓ ${name}: responding with expected content"
+    CODE=$(curl -sk --max-time 5 -o /dev/null -w '%{http_code}' "https://localhost:${port}/" 2>/dev/null) || CODE="000"
+    if [ "$CODE" != "000" ]; then
+        echo "  ✓ ${user}: tuios-web answered HTTPS (status ${CODE})"
     else
-        echo "  ⚠ ${name}: not responding or unexpected content"
+        echo "  ⚠ ${user}: tuios-web did not answer"
         ((WARNINGS++)) || true
     fi
 
     kill $PF_PID 2>/dev/null || true
     wait $PF_PID 2>/dev/null || true
-done
+done <<< "$INSTANCES"
 
 echo ""
 if [ "$WARNINGS" -eq 0 ]; then
-    echo "✅ All services responding"
+    echo "✅ All tuios-web instances responding"
 else
-    echo "⚠ ${WARNINGS} service(s) not responding (non-blocking)"
+    echo "⚠ ${WARNINGS} instance(s) not responding (non-blocking)"
     echo "  Manual verification:"
-    echo "  virtctl port-forward -n konductor vmi/konductor 7681:7681 7682:7682 7683:7683 7684:7684"
+    echo "  virtctl ssh kc2admin@vmi/konductor -n konductor -c 'systemctl status \"konductor-tuios@*\"'"
 fi
 ```
 

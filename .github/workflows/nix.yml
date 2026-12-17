@@ -63,10 +63,13 @@ jobs:
       # pkgs/by-name/bi/biome/package.nix). The locked nixpkgs fork has no
       # cache.nixos.org substitute, so it builds from source, and rustc was
       # killed on the aarch64-linux runner even with the build running alone.
-      # Swap gives the link headroom without changing the derivation, so the
-      # store path stays identical to the devshell's and push builds cache it.
+      # Every linux runner gets the same swap, so a build that has no
+      # substitute runs with the same memory headroom on each architecture.
+      # Swap gives the links headroom without changing the derivations, so
+      # store paths stay identical to the devshell's and push builds cache
+      # them.
       - name: Add swap
-        if: matrix.system == 'aarch64-linux'
+        if: endsWith(matrix.system, '-linux')
         run: |
           free -h
           sudo fallocate -l 16G /konductor.swap
@@ -89,7 +92,7 @@ jobs:
         run: |
           packages=(
             ci flakehub-push k0sctl terminal-browser opencode mitogen ansible
-            python-env pulumi pulumi-cli trzsz
+            python-env pulumi pulumi-cli
           )
           targets=()
           for package in "${packages[@]}"; do
@@ -109,7 +112,7 @@ jobs:
         run: |
           nix profile install ".#packages.${{ matrix.system }}.default" \
             --no-update-lock-file --accept-flake-config --profile "$RUNNER_TEMP/konductor" -L
-          "$RUNNER_TEMP/konductor/bin/nvim" --version
+          "$RUNNER_TEMP/konductor/bin/hx" --version
 
       - name: Build devshells
         env:

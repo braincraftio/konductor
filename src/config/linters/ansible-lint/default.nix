@@ -33,11 +33,14 @@ let
   # the wrapper is usable a-la-carte without the ansible package category.
   ansibleOnPath = if ansibleEngine != null then ansibleEngine else pkgs.ansible;
 
-  # Match the pinned interpreter used by packages/ansible. Mixing the nixpkgs
-  # default interpreter with pinned native extensions can break rpds imports.
-  ansibleLintPkg = pkgs.ansible-lint.override {
-    python3Packages = pkgs.konductor.pythonPackages;
-  };
+  # nixpkgs' ansible-lint, consumed from the binary cache. It imports the
+  # ansible-core of its own Python closure; the ansible on PATH serves only
+  # the commands it runs as subprocesses. Its interpreter is nixpkgs' default
+  # Python, while a devshell's python setup hook exports PYTHONPATH with the
+  # site-packages of Konductor's pinned interpreter; inherited, those paths
+  # shadow its own and native modules fail to import (rpds.rpds). The
+  # wrapper clears PYTHONPATH; the launcher sets its own paths.
+  ansibleLintPkg = pkgs.ansible-lint;
 in
 {
   package = pkgs.writeShellApplication {
@@ -47,6 +50,8 @@ in
       ansibleOnPath
     ];
     text = ''
+      unset PYTHONPATH
+
       # Floor-not-ceiling config resolution. Pass the konductor default via -c
       # ONLY when neither the caller nor the project supplies one.
       inject_config=1

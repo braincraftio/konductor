@@ -4,24 +4,12 @@
 # Includes:
 #   - TUI tools (lazygit, htop, btop, etc.)
 #   - AI coding agents (opencode)
-#   - Neovim plugin dependencies
+#   - HTTP request files (hurl; Helix highlights and formats .hurl)
 #   - Cloudflare developer platform CLI tools
 #   - LSP servers for Claude Code CLI code intelligence
 
 { pkgs }:
 
-let
-  # Lua 5.1 with required packages for neovim plugins
-  luaEnv = pkgs.lua5_1.withPackages (
-    ps: with ps; [
-      luarocks
-      # Required by rest.nvim
-      lua-curl
-      mimetypes
-      xml2lua
-    ]
-  );
-in
 {
   packages = with pkgs; [
     lazygit # Git TUI
@@ -34,19 +22,19 @@ in
     dust # Disk usage analyzer
     # tree → wrapped in src/config/ (in packages.default via cli.nix)
 
-    # Neovim dependencies (required for plugins)
-    tree-sitter # Parser generator for nvim-treesitter (:TSInstallFromGrammar)
-    luaEnv # Lua 5.1 with luarocks and rest.nvim dependencies
+    # HTTP requests as plain-text files, run from the shell (hurl) and
+    # edited in Helix (bundled hurl grammar, hurlfmt formatter)
+    hurl
 
-    # Snacks.nvim image support dependencies
+    # Tree-sitter CLI: grammar development and query testing
+    tree-sitter
+
+    # Document and image tooling (terminal image previews, PDF and LaTeX
+    # rendering, Mermaid diagrams to SVG/PNG)
     imagemagick # Image conversion (magick/convert)
     ghostscript # PDF rendering (gs)
-    tectonic # LaTeX rendering for math expressions
+    tectonic # LaTeX rendering
     mermaid-cli # Mermaid diagram rendering (mmdc)
-
-    # Render-markdown latex support
-    # pylatexenc → provided via python313.withPackages in languages.nix
-    # (python312Packages.pylatexenc contaminates PATH with bare python3.12)
 
     # Cloudflare developer platform CLI tools
     # wrangler # CLI for Cloudflare Workers, Pages, KV, R2, D1, Workflows (122K files in node_modules — re-enable when needed)

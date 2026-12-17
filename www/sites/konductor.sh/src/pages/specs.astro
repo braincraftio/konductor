@@ -58,8 +58,10 @@ const inputs = Object.entries(nodes[lock.root].inputs ?? {}).map(([name, node]) 
   >
     <div class='max-w-5xl w-full space-y-16 pb-24'>
       <!-- Header + banner as one tight unit -->
-      <div class='space-y-3 text-center md:text-left'>
-        <h1 class='text-4xl md:text-6xl font-bold tracking-tight leading-tight text-text-primary'>
+      <div class='space-y-3'>
+        <h1
+          class='text-4xl md:text-6xl font-bold tracking-tight leading-tight text-text-primary text-center md:text-left'
+        >
           Specifications
         </h1>
 
@@ -111,10 +113,9 @@ const inputs = Object.entries(nodes[lock.root].inputs ?? {}).map(([name, node]) 
       <Section tone='cool' title='Platform'>
         <div class='grid grid-cols-1 md:grid-cols-2 gap-3 items-stretch'>
           <RefCard
-            title='NixOS Channel'
-            description='Release channel for nixpkgs and all flake inputs that track it (nixvim, home-manager).'
+            title='NixOS Release'
+            description='Release of the locked nixpkgs. nixpkgs and home-manager track master together.'
             footer={nixos.channel}
-            meta={`nixos-${nixos.channel}`}
           />
           <RefCard
             title='Nix'
@@ -188,7 +189,7 @@ const inputs = Object.entries(nodes[lock.root].inputs ?? {}).map(([name, node]) 
         <div class='grid grid-cols-1 md:grid-cols-2 gap-3 items-stretch'>
           <RefCard
             title='OCI Container'
-            description='Base tools + neovim + tuios. No language runtimes. Add via <code>nix develop</code> inside.'
+            description='Base tools + helix + tuios. No language runtimes. Add via <code>nix develop</code> inside.'
             footer={image.name}
             copy={`docker run --rm -it ${image.name}:latest`}
             meta='x86_64 + aarch64 linux'

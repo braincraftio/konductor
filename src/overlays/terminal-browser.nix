@@ -7,7 +7,7 @@
 # Substituting nixpkgs' Electron produces ABI mismatch crashes at runtime.
 #
 # Requires a terminal supporting the kitty graphics protocol (ghostty, kitty,
-# wezterm, vscode). Does not work inside ttyd/xterm.js.
+# wezterm, vscode).
 #
 # Sandbox (Linux): Electron's Chromium sandbox requires one of:
 #   1. Unprivileged user namespaces enabled (NixOS default, most distros)

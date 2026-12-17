@@ -126,7 +126,7 @@ Build Host (internet access)
 │  ├─ nixpkgs-unstable/
 │  ├─ catppuccin/
 │  ├─ home-manager/
-│  ├─ nixvim/
+│  ├─ helix-plugins/
 │  ├─ ... (15 inputs)
 │  └─ Total: ~1GB
 │
@@ -455,7 +455,7 @@ nix flake prefetch github:owner/repo/rev
 │   │       ├── nixpkgs/
 │   │       ├── catppuccin/
 │   │       ├── home-manager/
-│   │       ├── nixvim/
+│   │       ├── helix-plugins/
 │   │       └── ...
 │   ├── bin/
 │   │   ├── konductor-rebuild               # Offline build (store → fallback)

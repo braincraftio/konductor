@@ -8,37 +8,26 @@
   # ===========================================================================
   # Flake Inputs
   # ===========================================================================
-  # nixpkgs, nixvim and home-manager track master together. The release of
-  # the locked nixpkgs is recorded as nixos.channel in src/lib/versions.nix.
+  # nixpkgs and home-manager track master together. The release of the locked
+  # nixpkgs is recorded as nixos.channel in src/lib/versions.nix.
   # ===========================================================================
   inputs = {
     # usrbinkat fork of nixpkgs master: a patch stack (gssproxy daemon package,
     # nixos/gssproxy module and test, lesscpy, freeipa, rtk withEngine) rebased
-    # onto upstream master. home-manager and nixvim track master to match.
+    # onto upstream master. home-manager tracks master to match.
     nixpkgs.url = "github:usrbinkat/nixpkgs/gssproxy-package-and-module";
     nixpkgs-unstable.follows = "nixpkgs";
 
-    # flake-utils and systems are retained for nuschtosSearch, ixx, and
-    # nixvim follows declarations. Per-system iteration uses
-    # lib.genAttrs supportedSystems directly.
-    flake-utils.url = "github:numtide/flake-utils";
-    flake-utils.inputs.systems.follows = "systems";
+    # steel for aarch64-linux only (src/overlays/steel.nix): the nixpkgs
+    # revision of Hydra eval 1830850, whose aarch64-linux steel 0.8.2 is on
+    # cache.nixos.org. The locked nixpkgs' steel 0.8.3 segfaults there and
+    # has no cached build. Imported unmodified so the store path matches
+    # Hydra's; never follows nixpkgs. Remove with src/overlays/steel.nix.
+    nixpkgs-steel.url = "github:NixOS/nixpkgs/885ba4d038f10c3d17d7a92e8c3cc185b99c9158";
 
     flake-parts = {
       url = "github:hercules-ci/flake-parts";
       inputs.nixpkgs-lib.follows = "nixpkgs";
-    };
-
-    nuschtosSearch = {
-      url = "github:NuschtOS/search";
-      inputs.flake-utils.follows = "flake-utils";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    ixx = {
-      url = "github:NuschtOS/ixx";
-      inputs.flake-utils.follows = "flake-utils";
-      inputs.nixpkgs.follows = "nixpkgs";
     };
 
     nixlib.url = "github:nix-community/nixpkgs.lib";
@@ -54,17 +43,6 @@
     rust-overlay = {
       url = "github:oxalica/rust-overlay";
       inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    # nixvim follows nixpkgs so plugin dependencies resolve from the same
-    # package set as konductor. Prevents hash mismatches on vim plugins
-    # whose upstream source changes between nixpkgs revisions.
-    nixvim = {
-      url = "github:nix-community/nixvim";
-      inputs = {
-        nixpkgs.follows = "nixpkgs";
-        systems.follows = "systems";
-      };
     };
 
     # Tracks master to match nixpkgs fork base
@@ -110,16 +88,45 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # tuios terminal multiplexer: upstream source, built by upstream's own
-    # tuios.nix against this flake's nixpkgs (src/overlays/tuios.nix).
-    # Tracks main; upstream tags each release from its release notes.
+    # tuios terminal multiplexer: the sesameos fork's nix/downstream-consumption
+    # branch, which carries the Nix packaging (overlays.default, lib.configure,
+    # NixOS, Home Manager and nix-darwin modules) ahead of upstream
+    # Gaurav-Gosain/tuios. tuios.nix builds against this flake's nixpkgs.
     # Update: nix flake update tuios
     tuios = {
-      url = "github:Gaurav-Gosain/tuios";
+      url = "github:sesameos/tuios/nix/downstream-consumption";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    # helix-plugins-nix provides the Steel plugin derivations and the
+    # buildHelixPlugin builders. src/programs/helix/plugins/default.nix
+    # instantiates them against this flake's package set. The input tracks
+    # main, and upstream refreshes its pins with update.sh.
+    # Update: nix flake update helix-plugins
+    helix-plugins = {
+      url = "git+https://codeberg.org/maxschipper/helix-plugins-nix";
       flake = false;
     };
 
-    systems.url = "github:nix-systems/default";
+    # rex-hx: Helix (Steel) integration for Rex panes, runner and agent relay,
+    # plus its Rex-side Lua module. The sesameos fork carries Konductor's
+    # fixes ahead of upstream schlich/rex-hx and follows Rex's API revisions.
+    # src/programs/helix/plugins/default.nix builds it as the rex-hx cog.
+    # Update: nix flake update rex-hx
+    rex-hx = {
+      url = "github:sesameos/rex-hx";
+      flake = false;
+    };
+
+    # Superlogical's Rex flake: the prebuilt rex binary, its NixOS module and
+    # its home-manager module. The preview channel tracks Rex's newest release
+    # line. flake.lock records the immutable per-release tarball the channel
+    # URL names. Rex's rpath uses Konductor's glibc and PAM through follows.
+    # Update: nix flake update rex
+    rex = {
+      url = "https://pkgs.superlogical.com/rex/nix/preview.tar.gz";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   nixConfig = {
@@ -150,7 +157,13 @@
       # Import overlays
       overlays = import ./src/overlays {
         inherit lib;
-        inherit (inputs) nixpkgs-unstable k0s-nix tuios;
+        inherit (inputs)
+          nixpkgs-unstable
+          k0s-nix
+          tuios
+          rex
+          nixpkgs-steel
+          ;
       };
 
       # Flake source metadata — available at eval time, not runtime
@@ -161,9 +174,8 @@
         inherit (self) narHash;
       };
 
-      # Single system list — one source of truth for all per-system outputs.
-      # flake-utils and systems inputs are retained only for downstream
-      # follows (nuschtosSearch, ixx, nixvim). Iteration uses lib.genAttrs.
+      # Single system list — one source of truth for all per-system outputs,
+      # iterated with lib.genAttrs.
       # x86_64-darwin removed: nixpkgs dropped x86_64-darwin in 26.11.
       # The unstable overlay imports nixpkgs-unstable at eval time, which
       # throws on x86_64-darwin regardless of whether unstable packages are
@@ -213,6 +225,8 @@
           };
           programs = import ./src/programs {
             inherit pkgs inputs lib;
+            config = konductorConfig;
+            inherit (packages) languages;
           };
           devshells = import ./src/devshells {
             inherit
@@ -242,13 +256,14 @@
           };
 
           # Installable package: nix profile install github:braincraftio/konductor
-          # Same composition as the full devshell: fullPackages + neovim + tuios + atuin
+          # Same composition as the full devshell: fullPackages + helix + tuios + rex + atuin
           konductorEnv = pkgs.buildEnv {
             name = "konductor-env";
             paths =
               packages.fullPackages
-              ++ programs.neovim.packages
+              ++ programs.helix.packages
               ++ programs.tuios.packages
+              ++ programs.rex.packages
               ++ konductorConfig.shell.atuin.packages;
             meta.description = "Konductor polyglot development environment";
           };
@@ -271,21 +286,109 @@
             meta.description = "Konductor CI runner toolchain";
           };
 
+          # Starts the Helix launcher in a pty and asserts every native Steel
+          # plugin registers (src/programs/helix/plugin-check.py).
+          helixPluginCheck = pkgs.writeShellApplication {
+            name = "helix-plugin-check";
+            runtimeInputs = [ pkgs.konductor.pythonPackages.python ];
+            text = ''
+              exec python ${./src/programs/helix/plugin-check.py} "$@"
+            '';
+          };
+
           # Per-tool version checks: each depends only on its own package
           # closure, so bumping one tool does not invalidate other checks.
           # Follows nixpkgs testers.testVersion pattern.
           toolChecks = {
-            nvim =
-              pkgs.runCommand "check-nvim"
+            # The launcher must load the Konductor config.toml and the
+            # languages compiled into the defaults: --health resolves each
+            # configured server and formatter to the wrapped store path.
+            helix =
+              pkgs.runCommand "check-helix"
                 {
-                  nativeBuildInputs = programs.neovim.packages;
+                  nativeBuildInputs = programs.helix.packages;
                   meta.timeout = 60;
                 }
                 ''
-                  nvim --version > /dev/null && touch $out
+                  # meta.timeout binds only Hydra: `timeout` bounds each hx
+                  # run here, and set -x names the command in the build log.
+                  set -x
+                  export HOME="$TMPDIR" XDG_CONFIG_HOME="$TMPDIR/config" \
+                    XDG_DATA_HOME="$TMPDIR/data" XDG_CACHE_HOME="$TMPDIR/cache"
+                  timeout -k 5 30 hx --version > /dev/null
+                  timeout -k 5 30 hx --health python > python
+                  grep -qF ${lib.getExe konductorConfig.linters.ruff.package} python
+                  timeout -k 5 30 hx --health nix > nix
+                  grep -qF ${lib.getExe pkgs.nil} nix
+                  grep -qF ${lib.getExe pkgs.nixd} nix
+                  grep -qF ${lib.getExe konductorConfig.formatters.nixfmt.package} nix
+                  # Debug adapters pinned in upstream's tables.
+                  timeout -k 5 30 hx --health go > go
+                  grep -qF ${lib.getExe pkgs.delve} go
+                  timeout -k 5 30 hx --health rust > rust
+                  grep -qF ${lib.getExe' pkgs.lldb "lldb-dap"} rust
+                  # The wrapper must point HELIX_RUNTIME at the Konductor
+                  # runtime that carries the theme and Konductor's queries.
+                  grep -aqF ${programs.helix.package.steelix.runtime} \
+                    ${programs.helix.package.steelix}/bin/hx
+                  test -f ${programs.helix.package.steelix.runtime}/themes/catppuccin-frappe.toml
+                  touch $out
+                '';
+            # Every native Steel plugin registers and Steel init finishes
+            # without errors. steel-core dylib.rs compares the plugin's
+            # abi_stable layout with steelix's, not the steel revision: a
+            # version-only difference loads with a warning, and an
+            # incompatible layout panics the editor during init. The build
+            # cannot see either; only starting the launcher does.
+            helix-plugins =
+              pkgs.runCommand "check-helix-plugins"
+                {
+                  nativeBuildInputs = [ helixPluginCheck ];
+                  meta.timeout = 120;
+                }
+                ''
+                  set -x
+                  timeout -k 10 120 helix-plugin-check ${lib.getExe programs.helix.package} \
+                    ${programs.helix.package.plugins.native}
+                  touch $out
+                '';
+            # The plugin check fails when a native library does not load:
+            # libz (the platform's shared-library suffix) under the first
+            # library's name has no abi_stable header, so steel-core dylib.rs
+            # panics during init. A report of no native libraries at all
+            # does not count as detection.
+            helix-plugins-detects-abi-break =
+              pkgs.runCommand "check-helix-plugins-detects-abi-break"
+                {
+                  nativeBuildInputs = [ helixPluginCheck ];
+                  meta.timeout = 120;
+                }
+                ''
+                  set -x
+                  status=0
+                  timeout -k 10 120 helix-plugin-check ${lib.getExe programs.helix.package} \
+                    ${programs.helix.package.plugins.native} \
+                    ${lib.getLib pkgs.zlib}/lib/libz${pkgs.stdenv.hostPlatform.extensions.sharedLibrary} \
+                    > report 2>&1 || status=$?
+                  cat report
+                  if [ "$status" -eq 0 ]; then
+                    echo "plugin check passed with an incompatible library" >&2
+                    exit 1
+                  fi
+                  if [ "$status" -ge 124 ]; then
+                    echo "plugin check timed out (exit $status) instead of reporting the break" >&2
+                    exit 1
+                  fi
+                  grep -q '^FAIL: ' report
+                  if grep -q '^FAIL: no native libraries' report; then
+                    echo "plugin check found no native libraries to break" >&2
+                    exit 1
+                  fi
+                  touch $out
                 '';
             # The wrapper must load the Konductor config: every key in
-            # konductor.toml is attributed to it, with no local override.
+            # nix.toml (tuios.lib.configure) is attributed to it, with no
+            # local override.
             tuios =
               pkgs.runCommand "check-tuios"
                 {
@@ -296,9 +399,70 @@
                   export HOME="$TMPDIR" XDG_CONFIG_HOME="$TMPDIR/config" XDG_STATE_HOME="$TMPDIR/state"
                   tuios --version > /dev/null
                   tuios config origin > origin
-                  grep -q '^keybindings.leader_key  *konductor.toml$' origin
-                  grep -q '^appearance.nvim_navigation  *konductor.toml$' origin
-                  grep -q '^startup.session  *konductor.toml$' origin
+                  grep -q '^keybindings.leader_key  *nix.toml$' origin
+                  grep -q '^appearance.nvim_navigation  *nix.toml$' origin
+                  grep -q '^startup.session  *nix.toml$' origin
+                  touch $out
+                '';
+            # The Claude Code settings carry tuios's integration as
+            # `tuios integration render` gives it: tuios reads the hooks and
+            # the status line feed as installed and current, Atuin's and Rex's
+            # hook groups stay first, the feed runs Konductor's status line,
+            # and the konductor plugin serves the tuios MCP server.
+            claude-code-tuios =
+              let
+                cc = konductorConfig.claude-code;
+                tuiosExe = lib.getExe pkgs.tuios;
+              in
+              pkgs.runCommand "check-claude-code-tuios"
+                {
+                  nativeBuildInputs = [
+                    pkgs.jq
+                    pkgs.tuios
+                  ];
+                  meta.timeout = 60;
+                }
+                ''
+                  export HOME="$TMPDIR" CLAUDE_CONFIG_DIR="$TMPDIR/claude"
+                  mkdir -p "$CLAUDE_CONFIG_DIR"
+                  cp ${cc.settingsDrv} "$CLAUDE_CONFIG_DIR/settings.json"
+                  tuios integration status claude-code --command ${tuiosExe} --json > status
+                  cat status
+                  jq -e '.[0].installed and .[0].current' status
+                  jq -e '.[0].status_line.current' status
+                  jq -e '.hooks.PreToolUse[0].hooks[0].command | contains("atuin")' ${cc.settingsDrv}
+                  jq -e '.hooks.SessionStart[0].hooks[0].command | contains("rex")' ${cc.settingsDrv}
+                  jq -e --arg s ${cc.statusline}/bin/claude-statusline \
+                    '.statusLine.command | contains($s)' ${cc.settingsDrv}
+                  jq -e --arg t ${tuiosExe} \
+                    '.mcpServers.tuios.command == $t and .mcpServers.atuin != null' \
+                    ${cc.konductorPlugin}/.mcp.json
+                  touch $out
+                '';
+            # The binary starts, both terminfo names resolve from the
+            # package, and the generated completions name the command. The
+            # vendor flake's own checks cover the ELF patching.
+            rex =
+              pkgs.runCommand "check-rex"
+                {
+                  nativeBuildInputs = programs.rex.packages ++ [ pkgs.ncurses ];
+                  meta.timeout = 60;
+                }
+                ''
+                  export HOME="$TMPDIR" XDG_RUNTIME_DIR="$TMPDIR"
+                  rex version > /dev/null
+                  rex --autostart=false server device-policy > /dev/null
+                  TERMINFO_DIRS=${programs.rex.package}/share/terminfo infocmp -1 xterm-rex > /dev/null
+                  TERMINFO_DIRS=${programs.rex.package}/share/terminfo infocmp -1 rex > /dev/null
+                  grep -q 'complete .*rex' ${programs.rex.package}/share/bash-completion/completions/rex
+                  test -s ${programs.rex.package}/share/zsh/site-functions/_rex
+                  test -s ${programs.rex.package}/share/fish/vendor_completions.d/rex.fish
+                  grep -q '^Match exec' ${programs.rex.package}/share/rex/ssh_config.d/50-rex.conf
+                  # Konductor's layered init loads rex-hx's four focus bindings
+                  # and its three actions without errors (exit 1 on an error).
+                  rex config check ${programs.rex.init} > init-check
+                  grep -q '^bindings: 4$' init-check
+                  grep -q '^actions: 3$' init-check
                   touch $out
                 '';
             git =
@@ -578,12 +742,14 @@
             ;
           mitogen = sb.packages.ansible.mitogen;
           opencode = sb.packages.opencode;
+          claude-code = sb.konductorConfig.claude-code.package;
           ansible = sb.packages.ansible.package;
           python-env = sb.packages.pythonEnv;
           pulumi = sb.packages.languages.pulumiPkg.package;
           pulumi-cli = sb.packages.languages.pulumiPkg.cli;
-          trzsz = sb.pkgs.callPackage ./src/packages/trzsz.nix { };
           prettier-plugin-astro = sb.konductorConfig.formatters.prettier.astroPlugin;
+          helix = sb.programs.helix.package;
+          rex = sb.programs.rex.package;
           treefmt = sb.konductorConfig.formatters.treefmt.package;
           shfmt = sb.konductorConfig.formatters.shfmt.package;
           tree = sb.konductorConfig.tree.package;

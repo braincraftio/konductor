@@ -533,11 +533,12 @@ in
               echo "→ Reloading Docker daemon"
               systemctl reload-or-restart docker.service || true
 
-              # Note: vscode/ttyd/restty services handle SIGHUP for cert reload
-              echo "→ Reloading user services"
+              # The per-user templates define no ExecReload, so
+              # reload-or-restart restarts each instance, and the restart
+              # reruns the certificate selection in ExecStartPre.
+              echo "→ Restarting user services"
               systemctl reload-or-restart 'konductor-vscode@*.service' || true
-              systemctl reload-or-restart 'konductor-ttyd@*.service' || true
-              systemctl reload-or-restart 'konductor-restty@*.service' || true
+              systemctl reload-or-restart 'konductor-tuios@*.service' || true
 
               echo "=========================================="
               echo "PKI Refresh complete"

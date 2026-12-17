@@ -55,8 +55,12 @@ Boot VM for local development and testing.
 **Port forwarding:**
 
 - SSH: localhost:2222 → VM:22 (configurable via `QCOW2_SSH_PORT`)
-- VS Code: localhost:18080 → VM:8080 (configurable via `QCOW2_VSCODE_PORT`)
-- TTYD: localhost:17681 → VM:7681 (configurable via `QCOW2_TTYD_PORT`)
+- VS Code: localhost:18080 → VM:8001 (configurable via `QCOW2_VSCODE_PORT`)
+- tuios-web: localhost:11001 → VM:11001 (configurable via `QCOW2_TUIOS_PORT`)
+
+The VM ports are the kc2 instances that the cloud-init `services.toml` from `_build:cloudinit`
+enables: `port_bases + (uid - 1000)` with kc2 at uid 1001. tuios-web asks for user `tuios` and the
+password in `/home/kc2/.config/tuios/web-password` inside the VM.
 
 **Prerequisites:** `result/nixos.qcow2` exists (run `build:image` first)
 
@@ -98,7 +102,7 @@ runme run k9:ci:qcow2:build:_cloudinit
 # Ports
 SSH_PORT="${QCOW2_SSH_PORT:-2222}"
 VSCODE_PORT="${QCOW2_VSCODE_PORT:-18080}"
-TTYD_PORT="${QCOW2_TTYD_PORT:-17681}"
+TUIOS_PORT="${QCOW2_TUIOS_PORT:-11001}"
 CLOUD_INIT_DIR="${QCOW2_CLOUD_INIT_DIR:-/tmp/konductor-build-cloud-init}"
 
 # Calculate CPUs: all cores minus 2, minimum 2
@@ -127,7 +131,7 @@ qemu-system-x86_64 \
     -drive file=result/nixos.qcow2,if=none,id=drive0,format=qcow2,cache=writeback,aio=io_uring,discard=unmap,detect-zeroes=unmap \
     -device virtio-blk-pci,drive=drive0,iothread=iot0,num-queues=4 \
     -drive file="$CLOUD_INIT_DIR/seed.iso",media=cdrom \
-    -netdev user,id=net0,restrict=off,hostfwd=tcp::${SSH_PORT}-:22,hostfwd=tcp::${VSCODE_PORT}-:8080,hostfwd=tcp::${TTYD_PORT}-:7681 \
+    -netdev user,id=net0,restrict=off,hostfwd=tcp::${SSH_PORT}-:22,hostfwd=tcp::${VSCODE_PORT}-:8001,hostfwd=tcp::${TUIOS_PORT}-:11001 \
     -device virtio-net-pci,netdev=net0 \
     -device virtio-rng-pci \
     -daemonize \
@@ -139,15 +143,15 @@ sleep 1
 [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null \
     || { echo "QEMU failed to start"; tail -20 "${QCOW2_LOGFILE:-build-vm.log}"; exit 1; }
 
-echo "VM started: SSH=$SSH_PORT, VSCode=$VSCODE_PORT, TTYD=$TTYD_PORT"
+echo "VM started: SSH=$SSH_PORT, VSCode=$VSCODE_PORT, tuios-web=$TUIOS_PORT"
 
 # Wait for SSH
 runme run k9:ci:qcow2:build:_vm-wait
 
 echo "VM ready:"
-echo "  SSH:     ssh -p $SSH_PORT kc2admin@localhost"
-echo "  VS Code: http://localhost:$VSCODE_PORT"
-echo "  TTYD:    http://localhost:$TTYD_PORT"
+echo "  SSH:       ssh -p $SSH_PORT kc2admin@localhost"
+echo "  VS Code:   https://localhost:$VSCODE_PORT"
+echo "  tuios-web: https://localhost:$TUIOS_PORT (user tuios, password in /home/kc2/.config/tuios/web-password)"
 ```
 
 ---
@@ -249,7 +253,7 @@ git show HEAD:flake.lock > /tmp/flake.lock.reference
 jq -c '
   .nodes as $nodes
   | (.nodes.root.inputs | keys) as $roots
-  | ($roots + ["flake-parts","nuschtosSearch","ixx","nixlib","systems"])
+  | ($roots + ["flake-parts","nixlib"])
   | unique
   | map(select($nodes[.] != null))
   | .[]
@@ -375,7 +379,7 @@ git show HEAD:flake.lock > "$tmpdir/flake.lock.reference"
 jq -c '
   .nodes as $nodes
   | (.nodes.root.inputs | keys) as $roots
-  | ($roots + ["flake-parts","nuschtosSearch","ixx","nixlib","systems"])
+  | ($roots + ["flake-parts","nixlib"])
   | unique
   | map(select($nodes[.] != null))
   | .[]
