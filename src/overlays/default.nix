@@ -6,6 +6,7 @@
   k0s-nix,
   tuios,
   rex,
+  nixpkgs-steel,
   ...
 }:
 
@@ -31,9 +32,10 @@
   # beautiful-rust — pinned Rust skills, references, and lint presets
   (import ./beautiful-rust.nix)
 
-  # steel 0.8.2: nixpkgs 0.8.3 segfaults on aarch64-linux in its install
-  # phase; removal procedure in ./steel.nix. Do not bump.
-  (import ./steel.nix)
+  # steel on aarch64-linux from nixpkgs-steel, Hydra's last built revision:
+  # nixpkgs 0.8.3 segfaults there in its install phase; removal procedure
+  # in ./steel.nix.
+  (import ./steel.nix { inherit nixpkgs-steel; })
 
   # tuios terminal multiplexer (pkgs.tuios) from the tuios flake input's
   # overlay: its tuios.nix built against this package set

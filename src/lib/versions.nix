@@ -94,15 +94,6 @@
     cargoHash = "sha256-dZn6g9QYRpLrKMFdpAAsBOwf6F4LMBcGJOVvpySluSQ=";
   };
 
-  # Steel interpreter held at 0.8.2 by src/overlays/steel.nix: nixpkgs steel
-  # 0.8.3 segfaults on aarch64-linux in its own install phase. Remove the
-  # record with the overlay (procedure in that file); do not bump it.
-  steel = {
-    version = "0.8.2";
-    hash = "sha256-GZ0VeoAwVGnK/Px5IvBGIHlpEsAh2do/QPuYtLexLt4=";
-    cargoHash = "sha256-Z5v+8bhIgBCB2pDB5AgX42vFiNkgqjU95gata0sLUrA=";
-  };
-
   # Pre-built VS Code in browser (x86_64-linux).
   # Packaged by src/overlays/code-server.nix.
   code-server = {

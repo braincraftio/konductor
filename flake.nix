@@ -18,6 +18,13 @@
     nixpkgs.url = "github:usrbinkat/nixpkgs/gssproxy-package-and-module";
     nixpkgs-unstable.follows = "nixpkgs";
 
+    # steel for aarch64-linux only (src/overlays/steel.nix): the nixpkgs
+    # revision of Hydra eval 1830850, whose aarch64-linux steel 0.8.2 is on
+    # cache.nixos.org. The locked nixpkgs' steel 0.8.3 segfaults there and
+    # has no cached build. Imported unmodified so the store path matches
+    # Hydra's; never follows nixpkgs. Remove with src/overlays/steel.nix.
+    nixpkgs-steel.url = "github:NixOS/nixpkgs/885ba4d038f10c3d17d7a92e8c3cc185b99c9158";
+
     flake-parts = {
       url = "github:hercules-ci/flake-parts";
       inputs.nixpkgs-lib.follows = "nixpkgs";
@@ -155,6 +162,7 @@
           k0s-nix
           tuios
           rex
+          nixpkgs-steel
           ;
       };
 
