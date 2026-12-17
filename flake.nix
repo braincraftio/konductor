@@ -310,19 +310,22 @@
                   meta.timeout = 60;
                 }
                 ''
+                  # meta.timeout binds only Hydra: `timeout` bounds each hx
+                  # run here, and set -x names the command in the build log.
+                  set -x
                   export HOME="$TMPDIR" XDG_CONFIG_HOME="$TMPDIR/config" \
                     XDG_DATA_HOME="$TMPDIR/data" XDG_CACHE_HOME="$TMPDIR/cache"
-                  hx --version > /dev/null
-                  hx --health python > python
+                  timeout -k 5 30 hx --version > /dev/null
+                  timeout -k 5 30 hx --health python > python
                   grep -qF ${lib.getExe konductorConfig.linters.ruff.package} python
-                  hx --health nix > nix
+                  timeout -k 5 30 hx --health nix > nix
                   grep -qF ${lib.getExe pkgs.nil} nix
                   grep -qF ${lib.getExe pkgs.nixd} nix
                   grep -qF ${lib.getExe konductorConfig.formatters.nixfmt.package} nix
                   # Debug adapters pinned in upstream's tables.
-                  hx --health go > go
+                  timeout -k 5 30 hx --health go > go
                   grep -qF ${lib.getExe pkgs.delve} go
-                  hx --health rust > rust
+                  timeout -k 5 30 hx --health rust > rust
                   grep -qF ${lib.getExe' pkgs.lldb "lldb-dap"} rust
                   # The wrapper must point HELIX_RUNTIME at the Konductor
                   # runtime that carries the theme and Konductor's queries.
@@ -344,7 +347,8 @@
                   meta.timeout = 120;
                 }
                 ''
-                  helix-plugin-check ${lib.getExe programs.helix.package} \
+                  set -x
+                  timeout -k 10 120 helix-plugin-check ${lib.getExe programs.helix.package} \
                     ${programs.helix.package.plugins.native}
                   touch $out
                 '';
@@ -360,17 +364,23 @@
                   meta.timeout = 120;
                 }
                 ''
-                  if helix-plugin-check ${lib.getExe programs.helix.package} \
+                  set -x
+                  status=0
+                  timeout -k 10 120 helix-plugin-check ${lib.getExe programs.helix.package} \
                     ${programs.helix.package.plugins.native} \
                     ${lib.getLib pkgs.zlib}/lib/libz${pkgs.stdenv.hostPlatform.extensions.sharedLibrary} \
-                    > report 2>&1; then
-                    cat report
+                    > report 2>&1 || status=$?
+                  cat report
+                  if [ "$status" -eq 0 ]; then
                     echo "plugin check passed with an incompatible library" >&2
+                    exit 1
+                  fi
+                  if [ "$status" -ge 124 ]; then
+                    echo "plugin check timed out (exit $status) instead of reporting the break" >&2
                     exit 1
                   fi
                   grep -q '^FAIL: ' report
                   if grep -q '^FAIL: no native libraries' report; then
-                    cat report
                     echo "plugin check found no native libraries to break" >&2
                     exit 1
                   fi
