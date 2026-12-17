@@ -205,6 +205,7 @@ heaptrack
 helicone
 heredocs
 hermeticity
+Hinnant
 histappend
 hjkl
 hocon
