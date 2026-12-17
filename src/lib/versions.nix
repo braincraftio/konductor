@@ -65,12 +65,11 @@
   # Terminal-embedded Chromium browser via kitty graphics protocol.
   # Packaged by src/overlays/terminal-browser.nix.
   terminal-browser = {
-    version = "0.13.4";
+    version = "0.19.0";
     hashes = {
-      x86_64-linux = "sha256-YnfaqrqxZxGrPxlhzf+tnvrF5wrFXVB24shkltZJ06Q=";
-      aarch64-linux = "sha256-DPVn2CGJlaJPts5LBsB8z1ioxReQYFgIc1Xx4vrRlp8=";
-      aarch64-darwin = "sha256-8BcjDHjGCgfvRFGh6wqScn8LlVqPzYeuw1iRDF0MA8c=";
-      x86_64-darwin = "sha256-AbxpkbrRIvQuTypRZKGY2DhLlEwDbeESB4/VH1jcZ+0=";
+      x86_64-linux = "sha256-kkRmG3kFxS3x1Up7HoZHsxasgeMXPIspcbZXl3LR2ns=";
+      aarch64-linux = "sha256-N4jRXAyAydsl4KzEUyp/JQsMaSB5qMmqpRfEvy0tZE8=";
+      aarch64-darwin = "sha256-6kibtkqhuQ7b4ysmPo9+zJ2g4P2jjiAKp+/bPENrbjQ=";
     };
   };
 
@@ -199,12 +198,12 @@
   # recommended; bump them together within one stylelint major.
   stylelint-config = {
     standard = {
-      version = "40.0.0";
-      hash = "sha256-uidJILqy6j+k700+CB9ZzsS9uRNiIBWQSmiAPqxXvns=";
+      version = "41.1.0";
+      hash = "sha256-65AAoUpaAf9YNwxmsiRWp/+LNCaueCTBLyxKLBJghuU=";
     };
     recommended = {
-      version = "18.0.0";
-      hash = "sha256-VxkTRq2Yz85cIBv0a6g5qqLcg7jDg8Q7d+wU8LFyVnA=";
+      version = "19.1.0";
+      hash = "sha256-+xkSej9xaefQZjh0BBR6YAueAQTd1EnCMjGbY4xT2Sk=";
     };
   };
 

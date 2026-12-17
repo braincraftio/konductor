@@ -130,8 +130,8 @@ COPY .devcontainer/rootfs/etc/skel/.config/mise/config.toml /etc/skel/.config/mi
 # Create debian user with required groups (useradd -m copies /etc/skel with correct ownership)
 RUN useradd -m -s /bin/bash -u 1000 -G sudo,nixbld,systemd-journal,docker debian
 
-# Install mise for the debian user
-USER debian
+# Install mise for the debian user (uid 1000, created above)
+USER 1000
 WORKDIR /home/debian
 
 RUN curl https://mise.run | sh && \
@@ -149,7 +149,7 @@ RUN mkdir -p /home/debian/.local/state/mise && \
 # to act as the system manager; the debian user's processes run under
 # systemd user sessions (/run/user/1000), not as the container's root process.
 # hadolint ignore=DL3002
-USER root
+USER 0
 WORKDIR /
 
 # Fix ownership of all user files

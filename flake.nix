@@ -52,8 +52,11 @@
 
     # Open Sesame: headless encrypted secret vaults with SSH agent unlock
     # No follows — derivation hashes must match scopecreep-zip.cachix.org
+    # Pinned to a semantic-release tag; the helper and the daemons in the
+    # image come from that one release. Bump: change the tag, then
+    # nix flake update open-sesame.
     open-sesame = {
-      url = "github:ScopeCreep-zip/open-sesame";
+      url = "github:ScopeCreep-zip/open-sesame/v1.29.2";
     };
 
     # Forked Forgejo runner with workspace isolation (pre-release).

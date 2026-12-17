@@ -390,6 +390,7 @@ in
         "EDITOR=${env.EDITOR}"
         "VISUAL=${env.VISUAL}"
         "PAGER=${env.PAGER}"
+        "BAT_STYLE=${env.BAT_STYLE}"
         # tuios configuration path
         "KONDUCTOR_TUIOS_CONFIG=${programs.tuios.env.KONDUCTOR_TUIOS_CONFIG}"
         # The image root is the buildEnv, so its terminfo database sits at

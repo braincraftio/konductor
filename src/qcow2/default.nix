@@ -182,10 +182,6 @@ let
       mhutchie.git-graph # Git commit graph visualization
       github.vscode-github-actions # GitHub Actions workflow support
       github.vscode-pull-request-github # GitHub PR and issue integration
-
-      # AI
-      github.copilot # GitHub Copilot
-      github.copilot-chat # GitHub Copilot Chat
     ]
     ++ [
       # Extensions not in nixpkgs — fetched from VS Code Marketplace
