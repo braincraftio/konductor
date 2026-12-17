@@ -106,6 +106,11 @@ while time.monotonic() < deadline:
 
 progress(f"stopping editor after {time.monotonic() - deadline + TIMEOUT:.1f} s")
 os.kill(pid, signal.SIGKILL)
+# Close the pty master before reaping: once the driver stops reading, the
+# editor's terminal holds unread output, and on macOS a killed process stays
+# in exit closing that terminal, so waitpid never returns (observed on
+# aarch64-darwin). Hanging up the terminal lets the exit complete.
+os.close(fd)
 os.waitpid(pid, 0)
 progress("editor stopped")
 log = read_log()
