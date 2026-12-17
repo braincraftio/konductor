@@ -89,7 +89,7 @@ jobs:
         run: |
           packages=(
             ci flakehub-push k0sctl terminal-browser opencode mitogen ansible
-            python-env pulumi pulumi-cli trzsz
+            python-env pulumi pulumi-cli
           )
           targets=()
           for package in "${packages[@]}"; do
