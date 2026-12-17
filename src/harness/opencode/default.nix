@@ -75,10 +75,12 @@ lib.makeExtensible (
 
     config = lib.recursiveUpdate baseConfig {
       skills = [ (builtins.toString skill.directory) ];
+      # Interpolation copies each file into the store and keeps its string
+      # context; toString of a path literal names the flake source with none.
       instructions = [
-        (builtins.toString final.instructionsFile)
+        "${final.instructionsFile}"
       ]
-      ++ lib.optional (rtk != null) (builtins.toString ../rtk.md);
+      ++ lib.optional (rtk != null) "${../rtk.md}";
       # rtk before Atuin: Atuin pairs its execute.before proposal with
       # shell create.before by exact command text, so it must see the command
       # after rtk's rewrite or the call is never recorded. Atuin then records
@@ -90,7 +92,7 @@ lib.makeExtensible (
     tui = lib.recursiveUpdate baseTui {
       plugins = [
         {
-          package = builtins.toString ./navigation;
+          package = "${./navigation}";
           options.helper = lib.getExe navigation;
         }
       ];
