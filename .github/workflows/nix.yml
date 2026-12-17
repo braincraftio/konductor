@@ -109,7 +109,7 @@ jobs:
         run: |
           nix profile install ".#packages.${{ matrix.system }}.default" \
             --no-update-lock-file --accept-flake-config --profile "$RUNNER_TEMP/konductor" -L
-          "$RUNNER_TEMP/konductor/bin/nvim" --version
+          "$RUNNER_TEMP/konductor/bin/hx" --version
 
       - name: Build devshells
         env:

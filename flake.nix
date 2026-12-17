@@ -341,8 +341,10 @@
                   touch $out
                 '';
             # The plugin check fails when a native library does not load:
-            # libz.so under the first library's name has no abi_stable
-            # header, so steel-core dylib.rs panics during init.
+            # libz (the platform's shared-library suffix) under the first
+            # library's name has no abi_stable header, so steel-core dylib.rs
+            # panics during init. A report of no native libraries at all
+            # does not count as detection.
             helix-plugins-detects-abi-break =
               pkgs.runCommand "check-helix-plugins-detects-abi-break"
                 {
@@ -352,12 +354,18 @@
                 ''
                   if helix-plugin-check ${lib.getExe programs.helix.package} \
                     ${programs.helix.package.plugins.native} \
-                    ${lib.getLib pkgs.zlib}/lib/libz.so > report 2>&1; then
+                    ${lib.getLib pkgs.zlib}/lib/libz${pkgs.stdenv.hostPlatform.extensions.sharedLibrary} \
+                    > report 2>&1; then
                     cat report
                     echo "plugin check passed with an incompatible library" >&2
                     exit 1
                   fi
                   grep -q '^FAIL: ' report
+                  if grep -q '^FAIL: no native libraries' report; then
+                    cat report
+                    echo "plugin check found no native libraries to break" >&2
+                    exit 1
+                  fi
                   touch $out
                 '';
             # The wrapper must load the Konductor config: every key in

@@ -28,8 +28,14 @@ import time
 
 TIMEOUT = 60.0
 
+# steel-core steel_vm/dylib.rs loads files whose extension is Rust's
+# std::env::consts::DLL_EXTENSION: dylib on macOS, so on Linux.
+SUFFIX = ".dylib" if sys.platform == "darwin" else ".so"
+
 hx, native = sys.argv[1], sys.argv[2]
-libraries = sorted(name.removesuffix(".so") for name in os.listdir(native) if name.endswith(".so"))
+libraries = sorted(
+    name.removesuffix(SUFFIX) for name in os.listdir(native) if name.endswith(SUFFIX)
+)
 if not libraries:
     sys.exit(f"FAIL: no native libraries in {native}")
 work = tempfile.mkdtemp()
@@ -49,7 +55,7 @@ log_path = os.path.join(work, "cache", "helix", "helix.log")
 if len(sys.argv) > 3:
     native_home = os.path.join(work, "data", "steel", "native")
     os.makedirs(native_home)
-    shutil.copyfile(sys.argv[3], os.path.join(native_home, libraries[0] + ".so"))
+    shutil.copyfile(sys.argv[3], os.path.join(native_home, libraries[0] + SUFFIX))
 
 pid, fd = pty.fork()
 if pid == 0:
