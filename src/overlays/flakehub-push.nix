@@ -41,6 +41,11 @@ in
 
     inherit (flakehubPush) cargoHash;
 
+    # zstd-sys links the system libzstd it finds through pkg-config
+    # (its build.rs panics when pkg-config is absent).
+    nativeBuildInputs = [ prev.pkg-config ];
+    buildInputs = [ prev.zstd ];
+
     meta = with prev.lib; {
       description = "Publish Nix flakes to FlakeHub";
       homepage = "https://github.com/DeterminateSystems/flakehub-push";
