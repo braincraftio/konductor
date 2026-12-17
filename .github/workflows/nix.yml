@@ -63,10 +63,13 @@ jobs:
       # pkgs/by-name/bi/biome/package.nix). The locked nixpkgs fork has no
       # cache.nixos.org substitute, so it builds from source, and rustc was
       # killed on the aarch64-linux runner even with the build running alone.
-      # Swap gives the link headroom without changing the derivation, so the
-      # store path stays identical to the devshell's and push builds cache it.
+      # steel (release with debuginfo, a helix plugin test dependency) has no
+      # substitute either; on the 16 GB x86_64-linux runner its link took the
+      # runner down twice with no swap. Swap gives the links headroom without
+      # changing the derivations, so store paths stay identical to the
+      # devshell's and push builds cache them.
       - name: Add swap
-        if: matrix.system == 'aarch64-linux'
+        if: endsWith(matrix.system, '-linux')
         run: |
           free -h
           sudo fallocate -l 16G /konductor.swap
