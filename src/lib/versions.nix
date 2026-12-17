@@ -207,6 +207,15 @@
     };
   };
 
+  # Starship config JSON schema at tag v<version>, fetched by the taplo wrapper
+  # (src/config/formatters/taplo) to validate starship.toml offline. version
+  # must equal the packaged pkgs.starship.version; evaluation fails on drift.
+  # Refresh with: nix run .#update-artifacts
+  starship-schema = {
+    version = "1.28.0";
+    hash = "sha256-19gwGvm559TeFLgz0fhIlYnPoHYqmYOSMr/GnRuUr1E=";
+  };
+
   # Python type checker wheel, consumed by src/packages/pulumi.nix.
   pyright = {
     version = "1.1.414";
