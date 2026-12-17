@@ -1,3 +1,55 @@
+## [1.11.0](https://github.com/braincraftio/konductor/compare/v1.10.0...v1.11.0) (2026-12-17)
+
+### ⚠ BREAKING CHANGES
+
+* nvim, vi and vim are gone and EDITOR is hx. The
+programs.neovim, programs.ttyd and programs.ghostty-web exports,
+packages.trzsz, checks.nvim and the nixvim input are removed.
+services.toml no longer accepts ttyd, restty or ghostty services or the
+[ttyd] table; tuios-web on base port 11000 is the web terminal.
+* **tuios:** the tmux binary, its konductor config and
+KONDUCTOR_TMUX_CONF/KONDUCTOR_TMUX_KEYS are removed. [ttyd].session_mode
+accepts shared and none; grouped is rejected and the default is shared.
+
+### Features
+
+* **flake:** lock open-sesame v1.29.2 and add jujutsu ([5839f59](https://github.com/braincraftio/konductor/commit/5839f5983cb52713e5a2e6b2f3fb9688a5b90c26)), closes [#11](https://github.com/braincraftio/konductor/issues/11)
+* **harness:** ship rex's agent skill and claude code hooks ([6d236f5](https://github.com/braincraftio/konductor/commit/6d236f5890550280d6e1ee043b0f7233a8f4c5b7))
+* **helix:** cycle buffers with shift-h, shift-l, [b and ]b ([795cc15](https://github.com/braincraftio/konductor/commit/795cc15f6e82352a0fd2be5b7fa678aa4ab79fad))
+* **helix:** drive rex from helix through the rex-hx cog ([2e9ef93](https://github.com/braincraftio/konductor/commit/2e9ef93affa5c96eef91b2ff07f3c0f664b6c8b1))
+* **helix:** move across helix splits and tuios panes with ctrl-hjkl ([4e8279c](https://github.com/braincraftio/konductor/commit/4e8279cc20efc287482ef6365583e64571d4e7ab))
+* **helix:** replace helix-file-watcher with nova-helix-file-watcher ([2ebbc7c](https://github.com/braincraftio/konductor/commit/2ebbc7c1e9d7a4cac86f5553cce060b02f813e77)), closes [#t](https://github.com/braincraftio/konductor/issues/t)
+* **qcow2:** enable open-sesame through its nixos module ([5859e42](https://github.com/braincraftio/konductor/commit/5859e421389aac3abadd15e46c4c98d4ebf22533))
+* replace neovim with helix, serve web terminals from tuios-web, add rex ([6e6ecd9](https://github.com/braincraftio/konductor/commit/6e6ecd92c4858c5fb192cc81dc040af10ca8cef3))
+* **rex:** load rex-hx in rex through a layered config, swap panes from helix ([71d646d](https://github.com/braincraftio/konductor/commit/71d646d2679d91d2c4229f63e595d3390e412c6e))
+* **tuios:** consume the sesameos tuios flake and render its claude code integration ([ed6c112](https://github.com/braincraftio/konductor/commit/ed6c112b9b32a86f2537031a98de044c7fd7313f))
+* **tuios:** replace tmux with tuios across shells, images and harness ([732413d](https://github.com/braincraftio/konductor/commit/732413d0cfe5a4fb440b001fa7dc9c3eba2f199f))
+
+### Bug Fixes
+
+* **ansible:** consume the binary-cached ansible-core and ansible-lint ([dad1c73](https://github.com/braincraftio/konductor/commit/dad1c73d9b87910d3b7d6ef48b20985fb44223fd))
+* **atuin:** derive the 18.24.5 pin from the nixpkgs derivation ([4daab2a](https://github.com/braincraftio/konductor/commit/4daab2a5796d3ed27f6559577ed6f7edeb962648))
+* **cspell:** add NOSYSBASHRC and unsandboxed to project words ([71954df](https://github.com/braincraftio/konductor/commit/71954df268a56de309b58bd71e5c29ec29c38346))
+* **flakehub-push:** supply pkg-config and zstd to the build ([fe6a6da](https://github.com/braincraftio/konductor/commit/fe6a6da073223646cc8511b873cc8c706ed86c45))
+* **helix:** build steelix and native cogs against sesameos/steel 0a4cd34 ([2fe8874](https://github.com/braincraftio/konductor/commit/2fe8874e1925d1302b455002deb4f9c2def74e2d))
+* **helix:** close the pty master before reaping the editor ([86fdc60](https://github.com/braincraftio/konductor/commit/86fdc609b469faa6f5c3a2a0a062f29f629609a7))
+* **helix:** pass the darwin plugin check and the hx install step ([34d4e71](https://github.com/braincraftio/konductor/commit/34d4e71d2e04fc5f777e6e5fdf660a0665af9a72))
+* **lint:** pass docker, css and spell gates on current tools ([acd21ea](https://github.com/braincraftio/konductor/commit/acd21ea57b2aecf5a3021e7a1804d99da15654f7))
+* **opencode:** give harness file paths a store context ([31f4494](https://github.com/braincraftio/konductor/commit/31f44942a027f5fa2159b2963d1868dfe4779a70))
+* **overlays:** remove darwin direnv, lld and pipx overrides ([0838ad1](https://github.com/braincraftio/konductor/commit/0838ad1aba9ceab69ddfd863876635a53867a2b4))
+* **shfmt:** honor project EditorConfig settings ([9189edc](https://github.com/braincraftio/konductor/commit/9189edc0207fd1f720043c836c1b9e7bd9e8a793))
+* **site:** left-align the versions.nix block on the specs page ([11552ad](https://github.com/braincraftio/konductor/commit/11552ad793b9edd2a2c72112161f4fba1b7841b6))
+* **steel:** hold steel at 0.8.2 ([98f209d](https://github.com/braincraftio/konductor/commit/98f209d423a6b3e59567cb653c3d9bdad0edf193))
+* **steel:** substitute the hydra-built aarch64-linux steel, not a rebuild ([bcd25ab](https://github.com/braincraftio/konductor/commit/bcd25abc75d43f8deae3482475dc47a6feafa008))
+* **terminal-browser:** unpack darwin releases with bsdtar, bump to 0.19.0 ([da3ae7c](https://github.com/braincraftio/konductor/commit/da3ae7cf51a1902d598c304ed176465a9e72199d))
+* **tree:** list tracked paths that only git ignore sources match ([9c0b302](https://github.com/braincraftio/konductor/commit/9c0b3027616132adb3c85e02a447338352059a70))
+
+### CI/CD
+
+* **hooks:** run commitlint with --strict in the commit-msg hook ([d0aa838](https://github.com/braincraftio/konductor/commit/d0aa838f0bef97a7b7d7a6425cf3d2b0a3ce9ee9))
+* **nix:** add swap on every linux runner ([e521180](https://github.com/braincraftio/konductor/commit/e5211805de69c8a5507613d81ae5f0d35e40f8ee))
+* **nix:** stop building the removed trzsz package ([fdf7573](https://github.com/braincraftio/konductor/commit/fdf75739aaa753f852f9bed1c2904d6c61b848ae))
+
 ## [1.10.0](https://github.com/braincraftio/konductor/compare/v1.9.0...v1.10.0) (2026-11-24)
 
 ### ⚠ BREAKING CHANGES
