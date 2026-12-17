@@ -21,9 +21,9 @@ cloud-init dynamic users.
 - Home-dir population + chown happens in **cloud-init runcmd at boot**, not profile.d (profile.d
   runs at interactive login — too late for systemd user services that start at boot via linger).
 - systemd user services need their `ReadWritePaths` target dirs to exist BEFORE the mount namespace
-  is set up. `ExecStartPre` can't create them — it runs inside the namespace. For open-sesame,
-  `services.open-sesame.userDaemons` creates them with `systemd.user.tmpfiles.rules` (0700) for
-  every user.
+  is set up. `ExecStartPre` can't create them — it runs inside the namespace. The open-sesame units
+  carry no mount or network namespace setting; `services.open-sesame.userDaemons` creates their
+  directories with `systemd.user.tmpfiles.rules` (0700) for every user.
 - **Open Sesame** comes from its own NixOS module (`services.open-sesame`): the package's shipped
   user units, enabled for built-in and cloud-init users alike. The image defines no open-sesame unit
   of its own. The storage helper is on by default and holds each account's audit history; the
