@@ -11,8 +11,8 @@
 #   <leader>v* - Vibe group (Claude Code, Copilot)
 #
 # Navigation:
-#   Ctrl+hjkl  - Move between splits AND tmux panes (vim-tmux-navigator;
-#                works in terminal buffers too, hands off at edge windows)
+#   Ctrl+hjkl  - Move between splits AND tuios panes (tuios-nvim-navigator,
+#                extraConfig.nix; works in terminal buffers, hands off at edges)
 #   jk         - Exit insert/terminal mode (universal escape)
 #   <leader>w* - Window management group
 #
@@ -42,10 +42,10 @@ _:
       options.desc = "Exit insert mode";
     }
 
-    # Window navigation (Ctrl + hjkl): provided by plugins.tmux-navigator
-    # (plugins.nix) — :TmuxNavigate* does wincmd AND hands off to
-    # `tmux select-pane` at the edge window. Defining plain <C-w>h maps
-    # here would shadow the plugin and break the tmux edge handoff.
+    # Window navigation (Ctrl + hjkl, Ctrl + \): bound by
+    # tuios-nvim-navigator in extraConfig.nix, which runs wincmd and hands
+    # off to tuios at the edge window. Defining plain <C-w>h maps here
+    # would shadow it and break the tuios edge hand-off.
 
     # Window resize (Ctrl + arrows)
     {
@@ -111,80 +111,6 @@ _:
       action = ">gv";
     }
 
-    # Tmux ⇄ Neovim navigation — all modes explicit.
-    # g:tmux_navigator_no_mappings = 1 (options.nix) disables the plugin's
-    # own maps because its t-mode maps use \<C-w>: which leaks command text
-    # into terminal programs (claude-code). We set both n-mode
-    # and t-mode maps here using <cmd> which bypasses terminal input.
-    {
-      mode = "n";
-      key = "<C-h>";
-      action = "<cmd>TmuxNavigateLeft<CR>";
-      options = {
-        desc = "Go to left window/pane";
-        silent = true;
-      };
-    }
-    {
-      mode = "n";
-      key = "<C-j>";
-      action = "<cmd>TmuxNavigateDown<CR>";
-      options = {
-        desc = "Go to lower window/pane";
-        silent = true;
-      };
-    }
-    {
-      mode = "n";
-      key = "<C-k>";
-      action = "<cmd>TmuxNavigateUp<CR>";
-      options = {
-        desc = "Go to upper window/pane";
-        silent = true;
-      };
-    }
-    {
-      mode = "n";
-      key = "<C-l>";
-      action = "<cmd>TmuxNavigateRight<CR>";
-      options = {
-        desc = "Go to right window/pane";
-        silent = true;
-      };
-    }
-    {
-      mode = "n";
-      key = "<C-\\>";
-      action = "<cmd>TmuxNavigatePrevious<CR>";
-      options = {
-        desc = "Go to previous window/pane";
-        silent = true;
-      };
-    }
-    {
-      mode = "t";
-      key = "<C-h>";
-      action = "<cmd>TmuxNavigateLeft<CR>";
-      options.desc = "Go to left window/pane";
-    }
-    {
-      mode = "t";
-      key = "<C-j>";
-      action = "<cmd>TmuxNavigateDown<CR>";
-      options.desc = "Go to lower window/pane";
-    }
-    {
-      mode = "t";
-      key = "<C-k>";
-      action = "<cmd>TmuxNavigateUp<CR>";
-      options.desc = "Go to upper window/pane";
-    }
-    {
-      mode = "t";
-      key = "<C-l>";
-      action = "<cmd>TmuxNavigateRight<CR>";
-      options.desc = "Go to right window/pane";
-    }
     # Terminal scrolling — <C-u>/<C-d> (half-page) instead of <C-b>/<C-f>
     # (full-page). <C-b> collides with Claude Code CLI's "background
     # command" keybinding; <C-f> disabled for symmetry. These exit terminal

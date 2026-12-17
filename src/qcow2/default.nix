@@ -6,7 +6,7 @@
 #
 # Includes:
 #   - All languages (Python, Go, Node, Rust)
-#   - IDE tools (Neovim, tmux)
+#   - IDE tools (Neovim, tuios)
 #   - Self-hosting tools (Docker, QEMU, libvirt)
 #   - Linters, formatters, AI tools
 #
@@ -78,7 +78,7 @@ let
         ];
       }
       ''
-        mkdir -p $out/.config/atuin $out/.config/pds $out/.cache/starship $out/.cache/open-sesame $out/.local/share/atuin
+        mkdir -p $out/.config/atuin $out/.cache/starship $out/.local/share/atuin
 
         cp "$bashrcContentPath"      $out/.bashrc
         cp "$bashProfileContentPath" $out/.bash_profile
@@ -182,10 +182,6 @@ let
       mhutchie.git-graph # Git commit graph visualization
       github.vscode-github-actions # GitHub Actions workflow support
       github.vscode-pull-request-github # GitHub PR and issue integration
-
-      # AI
-      github.copilot # GitHub Copilot
-      github.copilot-chat # GitHub Copilot Chat
     ]
     ++ [
       # Extensions not in nixpkgs — fetched from VS Code Marketplace
@@ -321,23 +317,23 @@ let
   # =====================================================================
   # Runs as the ttyd child, once per browser connection. Wraps the session
   # in a LOGIN shell so the profile.d chain (skel provisioning, linger,
-  # konductor-env.sh, ssh-agent hook) runs before tmux attach — plain
-  # `bash` here previously skipped all of it.
+  # konductor-env.sh, ssh-agent hook) runs before tuios attach.
   #
-  # The tmux SERVER lives in the per-user konductor-tmux.service (user
-  # manager cgroup) — browser tab close / ttyd restart kills only the
-  # attaching client. has-session||new-session makes attach self-healing
-  # if that unit isn't running.
+  # The tuios DAEMON lives in the per-user konductor-tuios.service (user
+  # manager cgroup) — browser tab close / ttyd restart ends only the
+  # attaching client. `attach -c` starts the daemon and creates session k9
+  # when either is missing, so the attach path is self-healing.
   #
   # KONDUCTOR_SESSION_MODE (services.toml [ttyd].session_mode, via
   # EnvironmentFile → ttyd → this child):
-  #   grouped — per-device grouped session over shared windows: each device
-  #             gets independent window focus; destroy-unattached prunes
-  #             the grouped view on disconnect (base session untouched)
-  #   shared  — all devices mirror one attach of session k9
-  #   none    — plain login shell (pre-durability behavior)
+  #   shared — every device attaches session k9. Layout, focus and the
+  #            visible workspace belong to the session; input mode is per
+  #            client. Sizing follows [daemon] window_size = "latest".
+  #   none   — plain login shell (no durable session)
+  # tuios has no grouped-session equivalent (per-device window focus over
+  # shared panes), so "grouped" is rejected rather than silently mapped.
   konductorWebSession = pkgs.writeShellScript "konductor-web-session" ''
-    MODE="''${KONDUCTOR_SESSION_MODE:-grouped}"
+    MODE="''${KONDUCTOR_SESSION_MODE:-shared}"
     BASH_BIN=${pkgs.bashInteractive}/bin/bash
 
     case "$MODE" in
@@ -345,19 +341,10 @@ let
         exec "$BASH_BIN" -l
         ;;
       shared)
-        exec "$BASH_BIN" -lc '
-          TMUX_BIN=/run/current-system/sw/bin/tmux
-          "$TMUX_BIN" has-session -t k9 2>/dev/null || "$TMUX_BIN" new-session -d -s k9
-          exec "$TMUX_BIN" attach-session -t k9'
-        ;;
-      grouped)
-        exec "$BASH_BIN" -lc '
-          TMUX_BIN=/run/current-system/sw/bin/tmux
-          "$TMUX_BIN" has-session -t k9 2>/dev/null || "$TMUX_BIN" new-session -d -s k9
-          exec "$TMUX_BIN" new-session -t k9 \; set-option destroy-unattached on'
+        exec "$BASH_BIN" -lc 'exec /run/current-system/sw/bin/tuios attach k9 -c'
         ;;
       *)
-        echo "konductor-web-session: invalid KONDUCTOR_SESSION_MODE='$MODE' (valid: grouped, shared, none)" >&2
+        echo "konductor-web-session: invalid KONDUCTOR_SESSION_MODE='$MODE' (valid: shared, none)" >&2
         exit 64
         ;;
     esac
@@ -543,20 +530,6 @@ let
   # Provisions shell configs (.bashrc, .bash_profile, etc.) at build time
   # Uses canonical config from src/config/shell/ (SSOT)
   homeManagerUserConfig = {
-    # Open Sesame: per-user encrypted secret vaults with SSH agent unlock
-    # Headless mode excludes GUI daemons (wm, clipboard, input)
-    # Provides: sesame CLI, daemon-profile, daemon-secrets
-    # Vaults stored at ~/.config/pds/vaults/{profile}.db
-    # IPC socket at $XDG_RUNTIME_DIR/pds/bus.sock (0700)
-    # Init: sesame init --auth-factor ssh-agent
-    # Usage: sesame unlock -p default --factor ssh-agent
-    #        sesame secret set -p default KEY VALUE
-    #        sesame env -p default -- <command>
-    programs.open-sesame = {
-      enable = true;
-      headless = true;
-    };
-
     home = {
       inherit (versions.nixos) stateVersion;
       file = {
@@ -752,7 +725,21 @@ let
         inputs.k0s-nix.nixosModules.default
         # Forgejo Actions runner (services, registration retry, package)
         ../modules/forgejo-runner.nix
+        # Open Sesame (services.open-sesame): the storage helper, the sesame
+        # CLI, and the headless user daemons for every user
+        inputs.open-sesame.nixosModules.default
       ];
+
+      # Open Sesame headless: encrypted secret vaults with SSH agent unlock.
+      # userDaemons enables the package's own user units for every user,
+      # built-in and cloud-init alike, and creates the directories they
+      # grant. The profile daemon reads SSH_AUTH_SOCK from
+      # ~/.config/pds/ssh-agent.env, which profile.d/konductor-ssh-agent.sh
+      # writes.
+      services.open-sesame = {
+        enable = true;
+        userDaemons.enable = true;
+      };
 
       # Enabled exactly when the runner fork is built, i.e. when the
       # forgejo-runner-src flake input is declared (see src/programs/forgejo).
@@ -1105,9 +1092,6 @@ let
       home-manager = {
         useGlobalPkgs = true;
         useUserPackages = true;
-        sharedModules = [
-          inputs.open-sesame.homeManagerModules.default
-        ];
         users = {
           kc2 = homeManagerUserConfig;
           kc2admin = homeManagerUserConfig;
@@ -1319,6 +1303,16 @@ let
         etc = {
           "skel".source = skelPackage;
 
+          # Stable SSH_AUTH_SOCK for every user's systemd manager, built-in and
+          # cloud-init alike. systemd-environment-d-generator reads
+          # /etc/environment.d when the user manager starts, so services that
+          # linger starts at boot (konductor-tuios, open-sesame) get the path
+          # before any login; profile.d/konductor-ssh-agent.sh points
+          # ~/.ssh/agent.sock at the forwarded agent on each SSH login.
+          "environment.d/50-konductor-ssh-agent.conf".text = ''
+            SSH_AUTH_SOCK=''${HOME}/.ssh/agent.sock
+          '';
+
           # /etc/profile.d/konductor-ssh-agent.sh - propagate forwarded SSH agent
           # to systemd user services via stable symlink + environment import.
           # Runs on every interactive SSH login. Idempotent.
@@ -1350,9 +1344,10 @@ let
               # Override SSH_AUTH_SOCK for this session to use the stable path
               export SSH_AUTH_SOCK="$HOME/.ssh/agent.sock"
 
-              # Write EnvironmentFile for Open Sesame systemd user services
-              # daemon-profile reads this to access the forwarded SSH agent
-              mkdir -p "$HOME/.config/pds" 2>/dev/null || true
+              # Write the EnvironmentFile open-sesame-profile.service loads
+              # to reach the forwarded SSH agent. The directory is owner-only,
+              # as the daemons keep it.
+              mkdir -p -m 0700 "$HOME/.config/pds" 2>/dev/null || true
               printf 'SSH_AUTH_SOCK=%s/.ssh/agent.sock\n' "$HOME" > "$HOME/.config/pds/ssh-agent.env"
 
               # Import into systemd user manager (affects newly started services)
@@ -1406,9 +1401,7 @@ let
                 cp /etc/skel/.config/atuin/config.toml "$HOME/.config/atuin/"
               fi
               mkdir -p "$HOME/.cache/starship" 2>/dev/null || true
-              mkdir -p "$HOME/.cache/open-sesame" 2>/dev/null || true
               mkdir -p "$HOME/.local/share/atuin" 2>/dev/null || true
-              mkdir -p "$HOME/.config/pds" 2>/dev/null || true
             fi
 
             # Language paths
@@ -1434,8 +1427,8 @@ let
             # Neovim configuration
             ${programs.neovim.shellHook}
 
-            # Tmux configuration
-            ${programs.tmux.shellHook}
+            # tuios configuration
+            ${programs.tuios.shellHook}
 
             # Starship prompt (initialize here for first login, also in .bashrc for subshells)
             # Skip on non-interactive or dumb terminals
@@ -1487,9 +1480,9 @@ let
           ++ devshellPackages.goPackages
           ++ devshellPackages.nodejsPackages
           ++ devshellPackages.rustPackages
-          # IDE tools (neovim + tmux from programs)
+          # IDE tools (neovim + tuios from programs)
           ++ programs.neovim.packages
-          ++ programs.tmux.packages
+          ++ programs.tuios.packages
           ++ devshellPackages.idePackages
           # Web terminal (ttyd with Catppuccin theme)
           ++ programs.ttyd.packages
@@ -1513,10 +1506,6 @@ let
           # trzsz (trz / tsz) — server side of browser drag-drop file transfer.
           # Packaged in-repo: nixpkgs ships only trzsz-ssh (tssh, local client).
           ++ [ (pkgs.callPackage ../packages/trzsz.nix { }) ]
-          # Open Sesame headless: encrypted secret vaults with SSH agent unlock
-          # System-wide so cloud-init dynamic users also have the sesame CLI
-          # Note: .default is open-sesame-desktop (GUI); .open-sesame is headless
-          ++ [ inputs.open-sesame.packages.${system}.open-sesame ]
           # Certificate precedence detection for multi-user services
           ++ [ certPrecedenceScript ]
           # FHS compatibility: ldconfig wrapper with high priority
@@ -1559,8 +1548,8 @@ let
             # Konductor
             KONDUCTOR_SHELL = "konductor";
           }
-          # Tmux configuration paths (for config reload and help)
-          // programs.tmux.env
+          # tuios configuration path
+          // programs.tuios.env
           # Konductor self-hosting env (OVMF_CODE, OVMF_VARS, etc.)
           // (konductor.env pkgs)
         );
@@ -1579,209 +1568,36 @@ let
           "d /run/konductor 0755 root root -" # cert-env files for per-user services
         ];
 
-        # =====================================================================
-        # Open Sesame — system-wide enablement for cloud-init dynamic users
-        # =====================================================================
-        # The open-sesame package ships unit files at share/systemd/user/ with
-        # correct nix store ExecStart paths (substituteInPlace in package.nix).
-        # environment.systemPackages makes them visible at
-        # /run/current-system/sw/share/systemd/user/ for all users.
-        #
-        # Home-manager creates enablement symlinks for HM-managed users.
-        # For cloud-init dynamic users, we need system-level enablement in
-        # /etc/systemd/user/ so daemons auto-start for all users.
-        #
-        # NixOS systemd.user.services.<name>.wantedBy generates a FULL unit file
-        # in /etc/systemd/user/ that shadows the package's unit. If only wantedBy
-        # is set, the generated unit has no ExecStart and systemd refuses it.
-        # Fix: provide the complete service definition so the generated unit works.
-        user = {
-          targets.open-sesame-headless = {
-            wantedBy = [ "default.target" ];
+        user.services = {
+          # =================================================================
+          # Durable tuios daemon (multi-device roaming web sessions)
+          # =================================================================
+          # Owns the tuios daemon, and so every pane's PTY, in the USER
+          # MANAGER's cgroup, decoupled from konductor-ttyd@<user>.service:
+          # tab close / service stop / gateway blips end only the attaching
+          # client. Linger (built-in users via NixOS config, cloud-init
+          # users via profile.d) starts this at boot with no login.
+          # The daemon restores saved sessions on start; web attaches run
+          # `tuios attach k9 -c` (konductorWebSession), which creates k9
+          # when missing, so this unit is lifecycle ownership, not a SPOF.
+          # Settings mirror upstream's install-service unit (SESSIONS.md,
+          # "Running the Daemon as a Service"): the daemon stops its own
+          # panes after saving them (KillMode=process), a pane OOM does not
+          # stop it (OOMPolicy=continue), a crash restarts it while
+          # kill-server's exit 0 does not (Restart=on-failure).
+          konductor-tuios = {
             unitConfig = {
-              Description = "Open Sesame Headless Suite";
-              Documentation = "https://github.com/scopecreep-zip/open-sesame";
+              Description = "Konductor durable tuios daemon";
+              Documentation = "https://tuios.dev/docs/sessions";
             };
-          };
-          services = {
-            # =================================================================
-            # Durable tmux server (multi-device roaming web sessions)
-            # =================================================================
-            # Owns the tmux server in the USER MANAGER's cgroup, decoupled from
-            # konductor-ttyd@<user>.service. Today the tmux server is spawned
-            # inside the ttyd service cgroup, so tab close / service stop /
-            # gateway blips kill the server and every process in it. With this
-            # unit, those events kill only the attaching client.
-            # Linger (built-in users via NixOS config, cloud-init users via
-            # profile.d) starts this at boot with no login required.
-            # Session "k9" matches the wrapped tmux default (src/programs/tmux).
-            # Resilience note: web attaches also has-session||new-session, so
-            # this unit is pre-creation + lifecycle ownership, not a SPOF.
-            konductor-tmux = {
-              unitConfig = {
-                Description = "Konductor durable tmux server";
-                Documentation = "https://github.com/tmux/tmux";
-              };
-              wantedBy = [ "default.target" ];
-              serviceConfig = {
-                # oneshot+RemainAfterExit: tmux daemonizes; the server process
-                # stays in this unit's cgroup. Restart= is not allowed for
-                # oneshot — recovery is handled by the attach path instead.
-                Type = "oneshot";
-                RemainAfterExit = true;
-                Environment = [ "PATH=/run/wrappers/bin:/run/current-system/sw/bin" ];
-                ExecStart = pkgs.writeShellScript "konductor-tmux-start" ''
-                  TMUX=/run/current-system/sw/bin/tmux
-                  "$TMUX" has-session -t k9 2>/dev/null || exec "$TMUX" new-session -d -s k9
-                '';
-                ExecStop = "/run/current-system/sw/bin/tmux kill-server";
-              };
-            };
-
-            # Create directories required by open-sesame ReadWritePaths BEFORE
-            # the services start. systemd sets up mount namespaces (for ProtectHome,
-            # ProtectSystem) BEFORE ExecStartPre runs. If ReadWritePaths targets
-            # don't exist, namespace setup fails with exit 226/NAMESPACE.
-            # This oneshot has no ProtectHome/ProtectSystem so it can mkdir freely.
-            open-sesame-dirs = {
-              unitConfig = {
-                Description = "Create open-sesame directories";
-                Before = [ "open-sesame-profile.service" ];
-              };
-              wantedBy = [ "open-sesame-headless.target" ];
-              serviceConfig = {
-                Type = "oneshot";
-                RemainAfterExit = true;
-                ExecStart = "${pkgs.coreutils}/bin/mkdir -p %h/.config/pds %h/.cache/open-sesame";
-              };
-            };
-            # Service definitions match upstream contrib/systemd/ exactly,
-            # with ExecStart paths pointing to the nix store package.
-            open-sesame-profile = {
-              wantedBy = [ "open-sesame-headless.target" ];
-              unitConfig = {
-                Description = "Open Sesame profile daemon (IPC bus)";
-                Documentation = "https://github.com/scopecreep-zip/open-sesame";
-                Requires = [ "open-sesame-dirs.service" ];
-                After = [ "open-sesame-dirs.service" ];
-                PartOf = [ "open-sesame-headless.target" ];
-              };
-              serviceConfig = {
-                Type = "notify";
-                ExecStart = "${inputs.open-sesame.packages.${system}.open-sesame}/bin/daemon-profile";
-                Restart = "on-failure";
-                RestartSec = 5;
-                TimeoutStopSec = 5;
-                WatchdogSec = 30;
-                NoNewPrivileges = true;
-                ProtectHome = "read-only";
-                ProtectSystem = "strict";
-                RuntimeDirectory = "pds";
-                ReadWritePaths = [
-                  "%t/pds"
-                  "%h/.config/pds"
-                  "%h/.cache/open-sesame"
-                ];
-                LimitNOFILE = 4096;
-                LimitCORE = 0;
-                LimitMEMLOCK = "64M";
-                MemoryMax = "128M";
-                Environment = [ "RUST_LOG=info" ];
-                EnvironmentFile = [ "-%h/.config/pds/ssh-agent.env" ];
-              };
-            };
-            open-sesame-secrets = {
-              wantedBy = [ "open-sesame-headless.target" ];
-              unitConfig = {
-                Description = "Open Sesame secrets daemon";
-                Documentation = "https://github.com/scopecreep-zip/open-sesame";
-                Requires = [ "open-sesame-profile.service" ];
-                After = [ "open-sesame-profile.service" ];
-                PartOf = [ "open-sesame-headless.target" ];
-              };
-              serviceConfig = {
-                Type = "notify";
-                ExecStart = "${inputs.open-sesame.packages.${system}.open-sesame}/bin/daemon-secrets";
-                Restart = "on-failure";
-                RestartSec = 5;
-                TimeoutStopSec = 5;
-                WatchdogSec = 30;
-                NoNewPrivileges = true;
-                PrivateNetwork = true;
-                ProtectHome = "read-only";
-                ProtectSystem = "strict";
-                RuntimeDirectory = "pds";
-                ReadWritePaths = [
-                  "%t/pds"
-                  "%h/.config/pds"
-                ];
-                LimitNOFILE = 1024;
-                LimitCORE = 0;
-                LimitMEMLOCK = "64M";
-                MemoryMax = "256M";
-                Environment = [ "RUST_LOG=info" ];
-              };
-            };
-            open-sesame-launcher = {
-              wantedBy = [ "open-sesame-headless.target" ];
-              unitConfig = {
-                Description = "Open Sesame launcher daemon";
-                Documentation = "https://github.com/scopecreep-zip/open-sesame";
-                Requires = [ "open-sesame-profile.service" ];
-                After = [ "open-sesame-profile.service" ];
-                PartOf = [ "open-sesame-headless.target" ];
-              };
-              serviceConfig = {
-                Type = "notify";
-                ExecStart = "${inputs.open-sesame.packages.${system}.open-sesame}/bin/daemon-launcher";
-                Restart = "on-failure";
-                RestartSec = 5;
-                TimeoutStopSec = 5;
-                WatchdogSec = 30;
-                NoNewPrivileges = true;
-                ProtectClock = true;
-                ProtectKernelTunables = true;
-                ProtectKernelModules = true;
-                ProtectKernelLogs = true;
-                ProtectControlGroups = true;
-                LockPersonality = true;
-                RestrictSUIDSGID = true;
-                SystemCallArchitectures = "native";
-                CapabilityBoundingSet = "";
-                KillMode = "process";
-                LimitNOFILE = 4096;
-                LimitCORE = 0;
-                LimitMEMLOCK = "64M";
-                Environment = [ "RUST_LOG=info" ];
-              };
-            };
-            open-sesame-snippets = {
-              wantedBy = [ "open-sesame-headless.target" ];
-              unitConfig = {
-                Description = "Open Sesame snippets daemon";
-                Documentation = "https://github.com/scopecreep-zip/open-sesame";
-                Requires = [ "open-sesame-profile.service" ];
-                After = [ "open-sesame-profile.service" ];
-                PartOf = [ "open-sesame-headless.target" ];
-              };
-              serviceConfig = {
-                Type = "notify";
-                ExecStart = "${inputs.open-sesame.packages.${system}.open-sesame}/bin/daemon-snippets";
-                Restart = "on-failure";
-                RestartSec = 5;
-                TimeoutStopSec = 5;
-                WatchdogSec = 30;
-                NoNewPrivileges = true;
-                ProtectHome = "read-only";
-                ProtectSystem = "strict";
-                RuntimeDirectory = "pds";
-                ReadWritePaths = [ "%t/pds" ];
-                LimitNOFILE = 4096;
-                LimitCORE = 0;
-                LimitMEMLOCK = "64M";
-                MemoryMax = "128M";
-                Environment = [ "RUST_LOG=info" ];
-              };
+            wantedBy = [ "default.target" ];
+            serviceConfig = {
+              Type = "simple";
+              Environment = [ "PATH=/run/wrappers/bin:/run/current-system/sw/bin" ];
+              ExecStart = "/run/current-system/sw/bin/tuios daemon";
+              KillMode = "process";
+              OOMPolicy = "continue";
+              Restart = "on-failure";
             };
           };
         };
@@ -2359,6 +2175,13 @@ let
           basePort = 10000;
           documentation = [ "https://github.com/coder/ghostty-web" ];
         })
+        // (mkKonductorService {
+          # Template: tuios-web (per-user instances)
+          # Base port: 11000, actual port = 11000 + (UID - 1000)
+          serviceName = "tuios";
+          basePort = 11000;
+          documentation = [ "https://tuios.dev/docs/web" ];
+        })
         // {
           # =====================================================================
           # VS Code Remote SSH Fix Service (per-user watcher)
@@ -2473,11 +2296,11 @@ let
                               # [ttyd] table — session durability + capability configuration
                               # ─────────────────────────────────────────────────────────────────────
                               TTYD_CONFIG=$(echo "$CONFIG_JSON" | jq -r '.ttyd // {}')
-                              SESSION_MODE=$(echo "$TTYD_CONFIG" | jq -r '.session_mode // "grouped"')
+                              SESSION_MODE=$(echo "$TTYD_CONFIG" | jq -r '.session_mode // "shared"')
                               case "$SESSION_MODE" in
-                                grouped|shared|none) ;;
+                                shared|none) ;;
                                 *)
-                                  echo "✗  Invalid [ttyd].session_mode='$SESSION_MODE' (valid: grouped, shared, none)"
+                                  echo "✗  Invalid [ttyd].session_mode='$SESSION_MODE' (valid: shared, none)"
                                   exit 1
                                   ;;
                               esac
@@ -2615,6 +2438,18 @@ let
                                       fi
                                       cat >> "$DROPIN_PATH/50-config.conf" << EOF
                 ExecStart=/bin/sh -c '. $CERT_ENV_FILE && exec ${programs.ttyd.wrapped}/bin/ttyd-konductor -p \''${PORT} -S -C \$CERT_PATH -K \$KEY_PATH -- ${konductorWebSession}'
+                EOF
+                                      ;;
+                                    tuios)
+                                      # tuios-web: TLS from the cert chain, a password from a
+                                      # mode-600 file generated on first start (tuios-web
+                                      # requires one on any non-loopback bind), every browser on
+                                      # session k9. XDG_RUNTIME_DIR matches the user manager's,
+                                      # so its clients reach the konductor-tuios.service daemon.
+                                      cat >> "$DROPIN_PATH/50-config.conf" << EOF
+                Environment=XDG_RUNTIME_DIR=/run/user/''${USER_UID}
+                ExecStartPre=/bin/sh -c 'umask 077; mkdir -p /home/''${username}/.config/tuios && test -s /home/''${username}/.config/tuios/web-password || head -c 18 /dev/urandom | ${pkgs.coreutils}/bin/base64 > /home/''${username}/.config/tuios/web-password'
+                ExecStart=/bin/sh -c '. $CERT_ENV_FILE && exec /run/current-system/sw/bin/tuios-web --host 0.0.0.0 --port \''${PORT} --cert \$CERT_PATH --key \$KEY_PATH --password-file /home/''${username}/.config/tuios/web-password --default-session k9'
                 EOF
                                       ;;
                                     restty)

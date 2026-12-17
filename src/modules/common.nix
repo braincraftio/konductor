@@ -7,7 +7,7 @@
 # Exports:
 #   mkOptions    - NixOS/HM/darwin option definitions
 #   mkPackages   - Full devshell packages (SSOT: packages/default.nix fullPackages)
-#   mkPrograms   - IDE program packages: neovim, tmux, ttyd (for home.packages)
+#   mkPrograms   - IDE program packages: neovim, tuios, ttyd (for home.packages)
 #   mkHomeFiles  - Config files for home.file (bashrc, starship, atuin, etc.)
 #   mkFullEnv    - All environment variables including tool config paths
 #   mkEnv        - Base environment variables (EDITOR, PAGER, etc.)
@@ -103,8 +103,8 @@
         '';
         package = lib.mkOption {
           type = lib.types.package;
-          default = pkgs.rtk.overrideAttrs { buildNoDefaultFeatures = true; };
-          defaultText = lib.literalExpression "pkgs.rtk.overrideAttrs { buildNoDefaultFeatures = true; }";
+          default = pkgs.rtk;
+          defaultText = lib.literalExpression "pkgs.rtk";
           description = "rtk build. The default is the Apache-2.0 edition without the BUSL-1.1 rtk-engine.";
         };
         settings = lib.mkOption {
@@ -118,8 +118,9 @@
           PostToolUse `rtk hook claude` group (Bash, Read, Grep, Glob, WebFetch,
           WebSearch) after Atuin's. The model reads condensed tool output; Atuin
           output capture keeps raw Bash output. Requires an rtk-engine build
-          (BUSL-1.1), e.g. konductor.rtk.package = pkgs.rtk; evaluation fails on
-          the Apache-only default
+          (BUSL-1.1, unfree): konductor.rtk.package =
+          pkgs.rtk.override { withEngine = true; }; evaluation fails on the
+          Apache-only default
         '';
       };
       claude-code.settings = lib.mkOption {
@@ -216,7 +217,7 @@
     ++ lib.optional rtkEnable config.shell.rtk.package;
 
   # ===========================================================================
-  # Program Packages (IDE tools: neovim, tmux, ttyd)
+  # Program Packages (IDE tools: neovim, tuios, ttyd)
   # ===========================================================================
   # Same composition as src/devshells/konductor.nix nativeBuildInputs
   # Requires programs and packages from the caller (needs flake inputs for nixvim)
@@ -224,7 +225,7 @@
   mkPrograms =
     { programs, packages }:
     programs.neovim.packages
-    ++ programs.tmux.packages
+    ++ programs.tuios.packages
     ++ programs.ttyd.packages
     ++ packages.idePackages;
 

@@ -327,11 +327,11 @@ check_git_config() {
 # TERMINAL ENVIRONMENT HEALTH CHECKS
 # =============================================================================
 
-# Check if tmux is available and configured
-check_tmux() {
-    if command -v tmux > /dev/null 2>&1; then
+# Check if tuios is available and configured
+check_tuios() {
+    if command -v tuios > /dev/null 2>&1; then
         local version
-        version=$(tmux -V 2> /dev/null | head -1)
+        version=$(tuios --version 2> /dev/null | head -1)
         printf '%s' "${version}"
         return 0
     fi
@@ -343,17 +343,6 @@ check_neovim() {
     if command -v nvim > /dev/null 2>&1; then
         local version
         version=$(nvim --version 2> /dev/null | head -1)
-        printf '%s' "${version}"
-        return 0
-    fi
-    return 1
-}
-
-# Check if tmuxp is available for session management
-check_tmuxp() {
-    if command -v tmuxp > /dev/null 2>&1; then
-        local version
-        version=$(tmuxp --version 2> /dev/null | head -1)
         printf '%s' "${version}"
         return 0
     fi
@@ -451,8 +440,7 @@ run_standard_health_checks() {
     # Terminal environment checks
     print_subheader "Terminal Environment"
     run_health_check "Neovim available" "check_neovim" "important"
-    run_health_check "Tmux available" "check_tmux" "important"
-    run_health_check "Tmuxp available" "check_tmuxp" "optional"
+    run_health_check "tuios available" "check_tuios" "important"
 
     # Optional checks (skip in quick mode)
     if [ "${quick_mode}" != "true" ]; then

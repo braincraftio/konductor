@@ -56,6 +56,7 @@ in
       gh # GitHub CLI
       tea # Gitea CLI
       forgejo-cli # Forgejo CLI
+      jujutsu # jj: Git-compatible VCS; tuios reads jj workspaces for pane status
       gnugrep # GNU grep
       ripgrep # Fast grep (rg)
       fd # Fast find

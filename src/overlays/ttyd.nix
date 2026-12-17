@@ -145,8 +145,8 @@ else
             font-display: swap;
           }"
 
-        # Hide the xterm.js viewport scrollbar. tmux manages scrollback
-        # (copy-mode), so the browser scrollbar is redundant — and it renders
+        # Hide the xterm.js viewport scrollbar. tuios manages scrollback
+        # (copy mode), so the browser scrollbar is redundant — and it renders
         # as default white chrome on the dark theme. scrollbar-width covers
         # Firefox, ::-webkit-scrollbar covers Chromium/WebKit.
         FONT_CSS="$FONT_CSS
@@ -161,10 +161,10 @@ else
           }
         </style>"
 
-        # OSC 52 clipboard handler for tmux copy-mode integration
-        # tmux with mouse-on captures all mouse events, preventing browser text
-        # selection. tmux-yank pipes selections via copy-pipe to osc52clip which
-        # emits OSC 52 escape sequences. This handler intercepts those sequences
+        # OSC 52 clipboard handler for the multiplexer's copy mode.
+        # tuios captures mouse events, preventing browser text selection, and
+        # writes each yank to the outer terminal as an OSC 52 escape sequence
+        # (appearance.copy_on_select). This handler intercepts those sequences
         # in xterm.js and writes the decoded text to the browser clipboard via
         # navigator.clipboard.writeText() with a textarea fallback.
         OSC52_SCRIPT='<script id="konductor-osc52">(function(){var i=setInterval(function(){if(window.term&&window.term.parser){clearInterval(i);window.term.parser.registerOscHandler(52,function(d){var p=d.split(";");if(p.length<2)return false;var b=p.slice(1).join(";");if(b==="?")return true;try{var t=new TextDecoder().decode(Uint8Array.from(atob(b),function(c){return c.charCodeAt(0)}));if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).catch(function(){_fc(t)})}else{_fc(t)}}catch(e){}return true});function _fc(t){var a=document.createElement("textarea");a.value=t;a.style.position="fixed";a.style.left="-9999px";document.body.appendChild(a);a.select();try{document.execCommand("copy")}catch(e){}document.body.removeChild(a)}}},100)})();</script>'

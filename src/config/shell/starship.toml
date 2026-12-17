@@ -7,7 +7,7 @@
 #
 # Target Aesthetic: macOS Tahoe / PopOS Cosmic / Windows 11
 #   - Clean, minimal, information-dense
-#   - Catppuccin Frappe palette (matches tmux)
+#   - Catppuccin Frappe palette (matches tuios)
 #
 # Performance: Optimized for containers, VMs, 9p/NFS mounts
 #   - Increased timeouts for network filesystems
@@ -28,7 +28,7 @@ $directory$git_branch$git_status$git_state\
 $cmd_duration$fill$jobs
 $character"""
 
-# Catppuccin Frappe palette (SSOT with tmux theme)
+# Catppuccin Frappe palette (SSOT with the tuios theme)
 palette = "frappe"
 
 [palettes.frappe]

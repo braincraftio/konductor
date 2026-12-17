@@ -8,16 +8,13 @@
   # ===========================================================================
   # Flake Inputs
   # ===========================================================================
-  # VERSION SYNC: nixpkgs channel version is defined in src/lib/versions.nix
-  # Flake inputs cannot import nix files, so version must be duplicated here.
-  # When updating nixos.channel in versions.nix, also update:
-  #   - nixpkgs.url branch below
-  #   - nixvim.url branch below (must match nixpkgs)
-  #   - home-manager.url branch below (must match nixpkgs)
+  # nixpkgs, nixvim and home-manager track master together. The release of
+  # the locked nixpkgs is recorded as nixos.channel in src/lib/versions.nix.
   # ===========================================================================
   inputs = {
-    # usrbinkat fork: gssproxy, freeipa, lesscpy, llvm patches ahead of upstream
-    # Based on nixpkgs master; home-manager and nixvim track master to match
+    # usrbinkat fork of nixpkgs master: a patch stack (gssproxy daemon package,
+    # nixos/gssproxy module and test, lesscpy, freeipa, rtk withEngine) rebased
+    # onto upstream master. home-manager and nixvim track master to match.
     nixpkgs.url = "github:usrbinkat/nixpkgs/gssproxy-package-and-module";
     nixpkgs-unstable.follows = "nixpkgs";
 
@@ -84,8 +81,11 @@
 
     # Open Sesame: headless encrypted secret vaults with SSH agent unlock
     # No follows — derivation hashes must match scopecreep-zip.cachix.org
+    # Pinned to a semantic-release tag; the helper and the daemons in the
+    # image come from that one release. Bump: change the tag, then
+    # nix flake update open-sesame.
     open-sesame = {
-      url = "github:ScopeCreep-zip/open-sesame";
+      url = "github:ScopeCreep-zip/open-sesame/v1.29.2";
     };
 
     # Forked Forgejo runner with workspace isolation (pre-release).
@@ -108,6 +108,15 @@
     k0s-nix = {
       url = "github:nix-community/k0s-nix";
       inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    # tuios terminal multiplexer: upstream source, built by upstream's own
+    # tuios.nix against this flake's nixpkgs (src/overlays/tuios.nix).
+    # Tracks main; upstream tags each release from its release notes.
+    # Update: nix flake update tuios
+    tuios = {
+      url = "github:Gaurav-Gosain/tuios";
+      flake = false;
     };
 
     systems.url = "github:nix-systems/default";
@@ -141,7 +150,7 @@
       # Import overlays
       overlays = import ./src/overlays {
         inherit lib;
-        inherit (inputs) nixpkgs-unstable k0s-nix;
+        inherit (inputs) nixpkgs-unstable k0s-nix tuios;
       };
 
       # Flake source metadata — available at eval time, not runtime
@@ -155,13 +164,11 @@
       # Single system list — one source of truth for all per-system outputs.
       # flake-utils and systems inputs are retained only for downstream
       # follows (nuschtosSearch, ixx, nixvim). Iteration uses lib.genAttrs.
-      # x86_64-darwin removed: nixpkgs-unstable (26.11) dropped x86_64-darwin.
+      # x86_64-darwin removed: nixpkgs dropped x86_64-darwin in 26.11.
       # The unstable overlay imports nixpkgs-unstable at eval time, which
       # throws on x86_64-darwin regardless of whether unstable packages are
-      # used. nixos-26.05 still supports x86_64-darwin through end of 2026
-      # but the unstable import makes it unreachable. Re-evaluate when
-      # nixpkgs-unstable re-adds x86_64-darwin or the unstable overlay
-      # gains a platform guard.
+      # used. Re-evaluate when nixpkgs-unstable re-adds x86_64-darwin or the
+      # unstable overlay gains a platform guard.
       supportedSystems = [
         "x86_64-linux"
         "aarch64-linux"
@@ -235,13 +242,13 @@
           };
 
           # Installable package: nix profile install github:braincraftio/konductor
-          # Same composition as the full devshell: fullPackages + neovim + tmux + atuin
+          # Same composition as the full devshell: fullPackages + neovim + tuios + atuin
           konductorEnv = pkgs.buildEnv {
             name = "konductor-env";
             paths =
               packages.fullPackages
               ++ programs.neovim.packages
-              ++ programs.tmux.packages
+              ++ programs.tuios.packages
               ++ konductorConfig.shell.atuin.packages;
             meta.description = "Konductor polyglot development environment";
           };
@@ -277,14 +284,22 @@
                 ''
                   nvim --version > /dev/null && touch $out
                 '';
-            tmux =
-              pkgs.runCommand "check-tmux"
+            # The wrapper must load the Konductor config: every key in
+            # konductor.toml is attributed to it, with no local override.
+            tuios =
+              pkgs.runCommand "check-tuios"
                 {
-                  nativeBuildInputs = programs.tmux.packages;
+                  nativeBuildInputs = programs.tuios.packages;
                   meta.timeout = 60;
                 }
                 ''
-                  tmux -V > /dev/null && touch $out
+                  export HOME="$TMPDIR" XDG_CONFIG_HOME="$TMPDIR/config" XDG_STATE_HOME="$TMPDIR/state"
+                  tuios --version > /dev/null
+                  tuios config origin > origin
+                  grep -q '^keybindings.leader_key  *konductor.toml$' origin
+                  grep -q '^appearance.nvim_navigation  *konductor.toml$' origin
+                  grep -q '^startup.session  *konductor.toml$' origin
+                  touch $out
                 '';
             git =
               pkgs.runCommand "check-git"
@@ -552,7 +567,7 @@
           versions-json = sb.versionsJson;
 
           # Maintenance targets reuse the exact devshell package set. Dependency
-          # hashes can be refreshed with .#atuin.cargoDeps / .#k0sctl.goModules.
+          # hashes can be refreshed with .#k0sctl.goModules.
           inherit (sb.pkgs)
             atuin
             beautiful-rust

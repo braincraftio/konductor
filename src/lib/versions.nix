@@ -15,13 +15,13 @@
 # complete Konductor flake. Banners and the website (.#versions-json) render
 # `version` directly; presentation is not stored here.
 #
-# When changing nixos.channel, also update:
-#   - flake.nix: nixpkgs.url and nixvim.url branches
-#   - home-manager.url branch (must match nixpkgs)
+# nixos.channel is the release of the locked nixpkgs input (its lib/.version).
+# nixpkgs, nixvim and home-manager all track master, so a lock update that
+# crosses a release changes this value; no input URL changes.
 
 {
   nixos = {
-    channel = "26.05";
+    channel = "27.05";
     # Compatibility defaults for existing installations; not an upgrade pin.
     stateVersion = "26.05";
   };
@@ -60,15 +60,6 @@
 
   image = {
     name = "ghcr.io/braincraftio/konductor";
-  };
-
-  # Shell history, transitional: built by src/overlays/atuin.nix only until
-  # locked nixpkgs ships >= 18.24.5, then this record is deleted with the
-  # overlay (procedure in src/overlays/atuin.nix). Do not bump.
-  atuin = {
-    version = "18.24.5";
-    hash = "sha256-cQmfUN+lrw4Z8LZ6XRYwq6utHCH+ockw81AdEYJ/oqA=";
-    cargoHash = "sha256-2ACFqpVZsEu+vmtpllGYvUDCghH6EbcRYMELs+EEx/g=";
   };
 
   # Terminal-embedded Chromium browser via kitty graphics protocol.
@@ -214,12 +205,12 @@
   # recommended; bump them together within one stylelint major.
   stylelint-config = {
     standard = {
-      version = "40.0.0";
-      hash = "sha256-uidJILqy6j+k700+CB9ZzsS9uRNiIBWQSmiAPqxXvns=";
+      version = "41.1.0";
+      hash = "sha256-65AAoUpaAf9YNwxmsiRWp/+LNCaueCTBLyxKLBJghuU=";
     };
     recommended = {
-      version = "18.0.0";
-      hash = "sha256-VxkTRq2Yz85cIBv0a6g5qqLcg7jDg8Q7d+wU8LFyVnA=";
+      version = "19.1.0";
+      hash = "sha256-+xkSej9xaefQZjh0BBR6YAueAQTd1EnCMjGbY4xT2Sk=";
     };
   };
 

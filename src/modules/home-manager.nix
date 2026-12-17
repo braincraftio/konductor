@@ -2,7 +2,7 @@
 # Home Manager module - full konductor development environment
 #
 # Provides the complete konductor experience in a persistent user environment:
-# packages, IDE tools (neovim, tmux, ttyd), hermetic shell configuration
+# packages, IDE tools (neovim, tuios, ttyd), hermetic shell configuration
 # (bash, starship, atuin, git), and environment variables.
 #
 # Usage in consumer flake.nix:
@@ -57,7 +57,7 @@ let
     atuinPackage = cfg.atuin.package;
   };
 
-  # Programs (neovim, tmux, ttyd) — needs flake inputs for nixvim
+  # Programs (neovim, tuios, ttyd) — needs flake inputs for nixvim
   programs = import ../programs {
     inherit pkgs;
     inherit (konductor) inputs;
@@ -96,7 +96,7 @@ in
           atuinSettings = common.mkAtuinSettings cfg.atuin;
           atuinPackage = cfg.atuin.package;
         }
-        # IDE programs: neovim, tmux, ttyd
+        # IDE programs: neovim, tuios, ttyd
         ++ common.mkPrograms { inherit programs packages; }
         # Atuin shell history (mirrors konductor.nix:47)
         ++ konductorConfig.shell.atuin.packages;
@@ -116,7 +116,7 @@ in
         }
         // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux (packages.konductor.env pkgs)
         // konductorConfig.shell.ssh.env
-        // programs.tmux.env
+        // programs.tuios.env
         # LD_LIBRARY_PATH disabled in home.sessionVariables — on non-NixOS the
         # nix glibc 2.42 libpthread poisons system binaries (glibc 2.39),
         # crashing the compositor and display manager. Devshells set this

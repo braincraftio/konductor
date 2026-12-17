@@ -9,6 +9,7 @@ anomalyco
 apiserver
 appcontainer
 appindicator
+appledouble
 argjson
 arrterian
 asar
@@ -44,6 +45,7 @@ bookmarkable
 bootcmd
 braincraft
 braincraftio
+bsdtar
 btop
 bubblewrap
 bufdelete
@@ -85,6 +87,7 @@ cloudinit
 cmdheight
 codegen
 codemode
+codesign
 codesigning
 colorschemes
 colorterm
@@ -127,6 +130,7 @@ distros
 dnat
 dnssec
 dnsutils
+dockbar
 dockerfiles
 dockerls
 docstrings
@@ -203,6 +207,7 @@ fsyncs
 fulcio
 fulltext
 fusermount
+Gaurav
 gcroots
 gecos
 genisoimage
@@ -231,6 +236,7 @@ golangci
 gomod
 gopls
 goreleaser
+Gosain
 gosu
 gosum
 gotmpl
@@ -384,6 +390,8 @@ macchina
 macvlan
 macvtap
 magick
+makeaci
+makeapi
 mapleader
 maplocalleader
 masq
@@ -414,6 +422,7 @@ msdos
 mtab
 multidevs
 multus
+mvdan
 myapp
 myhost
 mymac
@@ -519,6 +528,7 @@ pkinit
 plaintex
 pname
 pnet
+polkit
 pollin
 porcelain
 posthook
@@ -535,6 +545,7 @@ prio
 procps
 projv
 propo
+proxymech
 pubconf
 pulumi
 pulumictl
@@ -591,6 +602,7 @@ serverscom
 sessionoptions
 setw
 sgdisk
+shellinteg
 shescape
 shfmt
 shiftround
@@ -672,7 +684,6 @@ timonwong
 tlnp
 tmpfiles
 tmux
-tmuxp
 tofile
 toggleterm
 topdelete
@@ -684,6 +695,7 @@ trzsz
 tssh
 ttyd
 ttyname
+tuios
 tunables
 tungstenite
 tunl
@@ -705,6 +717,8 @@ updatetime
 upsell
 upstreamability
 upstreamable
+urandom
+userconfig
 usernamehw
 usrbinkat
 utftex

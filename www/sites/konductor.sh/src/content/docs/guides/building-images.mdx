@@ -15,7 +15,7 @@ Konductor exports your exact development environment as a deployable artifact. T
 <div className='my-8 grid grid-cols-1 md:grid-cols-2 gap-3 items-stretch'>
   <RefCard
     title='OCI Container'
-    description='Lightweight base image. Core tools, linters, formatters, neovim, tmux. Add languages via <code>nix develop</code> inside the container.'
+    description='Lightweight base image. Core tools, linters, formatters, neovim, tuios. Add languages via <code>nix develop</code> inside the container.'
     footer='nix build .#oci'
     copy='nix build .#oci'
     meta='x86_64 + aarch64 — linux'
@@ -53,7 +53,7 @@ docker load < result
 
 ### What's Included
 
-Base packages, linters, formatters, AI tools, neovim, and tmux. **No language runtimes** — the OCI image is intentionally lightweight. Use `nix develop konductor#python` (or `#go`, `#node`, `#rust`, `#full`) inside the container to add languages on demand.
+Base packages, linters, formatters, AI tools, neovim, and tuios. **No language runtimes** — the OCI image is intentionally lightweight. Use `nix develop konductor#python` (or `#go`, `#node`, `#rust`, `#full`) inside the container to add languages on demand.
 
 ### User Model
 

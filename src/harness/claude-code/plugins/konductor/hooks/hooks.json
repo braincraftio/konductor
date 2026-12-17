@@ -10,7 +10,7 @@
           },
           {
             "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/tmux-guard.sh\""
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/tuios-guard.sh\""
           }
         ]
       }

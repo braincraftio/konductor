@@ -21,9 +21,9 @@ RUN lazygit --version && \
     dust --version && \
     tree --version
 
-# Validate neovim and tmux
+# Validate neovim and tuios
 RUN nvim --version && \
-    tmux -V
+    tuios --version
 
 # Validate tools still work
 RUN git --version && \

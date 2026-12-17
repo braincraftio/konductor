@@ -41,7 +41,7 @@ note = "package pins and fixes (atuin, k0s, ttyd, ...)"
 note = "package composition by category (SSOT for every target)"
 
 ["/src/programs/"]
-note = "neovim, tmux, ttyd, web terminals, forgejo"
+note = "neovim, tuios, ttyd, web terminals, forgejo"
 
 ["/src/qcow2/"]
 note = "QCOW2 VM image"

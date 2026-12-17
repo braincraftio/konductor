@@ -5,7 +5,7 @@
 # K9S_SKIN only accepts skin names, not paths - k9s always prepends
 # AppSkinsDir and appends .yaml. Wrapper symlinks theme to skins dir.
 #
-# Theme: Catppuccin Frappe (matches tmux, neovim, ttyd, starship)
+# Theme: Catppuccin Frappe (matches tuios, neovim, ttyd, starship)
 # Source: github:catppuccin/nix (packages.${system}.sources.k9s)
 #
 # Reference:

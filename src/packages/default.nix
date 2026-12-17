@@ -138,7 +138,7 @@ rec {
   # FULL PACKAGES (base + IDE + languages + container tooling)
   # ===========================================================================
   # Single composite for full.nix, konductor.nix, and modules/common.nix.
-  # Excludes programs (neovim, tmux) and atuin — composed at the consumer level.
+  # Excludes programs (neovim, tuios) and atuin — composed at the consumer level.
   # Excludes the OpenCode wrapper itself to keep its runtime closure acyclic.
   runtimePackages =
     default

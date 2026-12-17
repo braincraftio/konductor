@@ -619,26 +619,6 @@ in
       };
     };
 
-    # Seamless tmux ⇄ neovim pane navigation (christoomey/vim-tmux-navigator).
-    # Provides the :TmuxNavigate* commands that do wincmd first and shell
-    # out to `tmux select-pane` when at the edge window. The tmux half
-    # (is_vim passthrough + @vim_navigator_mapping_*) is in tmux/default.nix.
-    #
-    # g:tmux_navigator_no_mappings = 1 (options.nix) disables the plugin's
-    # own key maps. All n-mode and t-mode C-hjkl maps are in keymaps.nix
-    # using <cmd> instead of the plugin's \<C-w>: which leaks command text
-    # into terminal programs (claude-code).
-    tmux-navigator = {
-      enable = true;
-      settings = {
-        # Disable the plugin's own key maps. Its t-mode maps use \<C-w>:
-        # which leaks command text into terminal programs (claude-code,
-        # All n-mode and t-mode C-hjkl maps are in keymaps.nix
-        # using <cmd> which bypasses terminal input entirely.
-        no_mappings = 1;
-      };
-    };
-
     # =========================================================================
     # CODING LAYER
     # =========================================================================
@@ -886,7 +866,8 @@ in
             terminal = false;
           };
           # OFF: buffer-local C-hjkl wincmd maps shadow the global t-mode
-          # TmuxNavigate* maps (keymaps.nix) and break tmux edge handoff.
+          # tuios-nvim-navigator maps (extraConfig.nix) and break the tuios
+          # edge hand-off.
           window_navigation = false;
           # OFF: <C-b> (page-up) collides with Claude Code CLI's
           # "background running command" keybinding. <C-f> disabled for
@@ -940,6 +921,24 @@ in
       inherit (pkgs.vimUtils) buildVimPlugin;
     in
     [
+      # -----------------------------------------------------------------------
+      # tuios-nvim-navigator - Ctrl-hjkl across Neovim splits and tuios panes.
+      # navigate() runs wincmd; at an edge it writes
+      # OSC 7777;tuios-nvim-navigator;focus;<dir> to the UI, and tuios
+      # focuses the adjacent pane (src/programs/tuios, nvim_navigation).
+      # setup() is called from extraConfig.nix before opencode.navigation,
+      # which rebinds the same keys when Neovim runs inside OpenCode.
+      # -----------------------------------------------------------------------
+      (buildVimPlugin {
+        name = "tuios-nvim-navigator";
+        src = pkgs.fetchFromGitHub {
+          owner = "Tim4c";
+          repo = "tuios-nvim-navigator";
+          rev = "2a0f95a07ce93c9f1f24aaaea7700a4f586c8c68"; # pragma: allowlist secret (public git revision)
+          hash = "sha256-5LkQcOZzqcNKkRdJ6txuIueq5CCf0XwQe8KRE9Tou/Y=";
+        };
+      })
+
       # -----------------------------------------------------------------------
       # render-markdown.nvim - live in-editor markdown rendering (normal mode)
       # -----------------------------------------------------------------------
