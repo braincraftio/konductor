@@ -9,6 +9,7 @@ anomalyco
 apiserver
 appcontainer
 appindicator
+appledouble
 argjson
 arrterian
 asar
@@ -44,6 +45,7 @@ bookmarkable
 bootcmd
 braincraft
 braincraftio
+bsdtar
 btop
 bubblewrap
 bufdelete
@@ -85,6 +87,7 @@ cloudinit
 cmdheight
 codegen
 codemode
+codesign
 codesigning
 colorschemes
 colorterm

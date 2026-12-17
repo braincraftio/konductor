@@ -205,12 +205,12 @@
   # recommended; bump them together within one stylelint major.
   stylelint-config = {
     standard = {
-      version = "40.0.0";
-      hash = "sha256-uidJILqy6j+k700+CB9ZzsS9uRNiIBWQSmiAPqxXvns=";
+      version = "41.1.0";
+      hash = "sha256-65AAoUpaAf9YNwxmsiRWp/+LNCaueCTBLyxKLBJghuU=";
     };
     recommended = {
-      version = "18.0.0";
-      hash = "sha256-VxkTRq2Yz85cIBv0a6g5qqLcg7jDg8Q7d+wU8LFyVnA=";
+      version = "19.1.0";
+      hash = "sha256-+xkSej9xaefQZjh0BBR6YAueAQTd1EnCMjGbY4xT2Sk=";
     };
   };
 
