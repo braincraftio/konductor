@@ -17,6 +17,7 @@ so Steel loads the shadow instead; the self-test passes a library without
 an abi_stable header to prove the check fails on a load failure.
 """
 
+import faulthandler
 import os
 import pty
 import select
@@ -27,6 +28,15 @@ import tempfile
 import time
 
 TIMEOUT = 60.0
+
+# The driver itself never blocks past its own deadline. If it does, dump
+# every thread's stack and exit, so the build log names the blocking call.
+faulthandler.dump_traceback_later(TIMEOUT + 20, exit=True)
+
+
+def progress(message: str) -> None:
+    print(f"plugin-check: {message}", file=sys.stderr, flush=True)
+
 
 # steel-core steel_vm/dylib.rs loads files whose extension is Rust's
 # std::env::consts::DLL_EXTENSION: dylib on macOS, so on Linux.
@@ -57,10 +67,12 @@ if len(sys.argv) > 3:
     os.makedirs(native_home)
     shutil.copyfile(sys.argv[3], os.path.join(native_home, libraries[0] + SUFFIX))
 
+progress(f"starting {hx} with {', '.join(libraries)} in {work}")
 pid, fd = pty.fork()
 if pid == 0:
     os.chdir(work)
     os.execve(hx, [hx, "-v", "file.txt"], env)
+progress(f"editor pid {pid}")
 
 
 def read_log() -> str:
@@ -92,8 +104,10 @@ while time.monotonic() < deadline:
     if "Finished loading init.scm!" in log:
         break
 
+progress(f"stopping editor after {time.monotonic() - deadline + TIMEOUT:.1f} s")
 os.kill(pid, signal.SIGKILL)
 os.waitpid(pid, 0)
+progress("editor stopped")
 log = read_log()
 
 failures = []
