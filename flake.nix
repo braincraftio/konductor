@@ -356,7 +356,9 @@
             # libz (the platform's shared-library suffix) under the first
             # library's name has no abi_stable header, so steel-core dylib.rs
             # panics during init. A report of no native libraries at all
-            # does not count as detection.
+            # does not count as detection. The panic ends the editor before
+            # the deadline, so the report must name the early exit, not a
+            # timeout.
             helix-plugins-detects-abi-break =
               pkgs.runCommand "check-helix-plugins-detects-abi-break"
                 {
@@ -382,6 +384,10 @@
                   grep -q '^FAIL: ' report
                   if grep -q '^FAIL: no native libraries' report; then
                     echo "plugin check found no native libraries to break" >&2
+                    exit 1
+                  fi
+                  if ! grep -q '^FAIL: editor exited after ' report; then
+                    echo "plugin check did not report the editor's early exit" >&2
                     exit 1
                   fi
                   touch $out

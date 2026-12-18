@@ -85,16 +85,21 @@ def read_log() -> str:
 
 # Helix queries primary device attributes and the background colour at
 # startup; a terminal answers both, so the driver does too.
-deadline = time.monotonic() + TIMEOUT
+started = time.monotonic()
+deadline = started + TIMEOUT
 log = ""
+# Seconds after start at which the editor closed its terminal (it exited or
+# crashed); None while it is still running.
+exited_after = None
 while time.monotonic() < deadline:
     ready, _, _ = select.select([fd], [], [], 0.1)
     if ready:
         try:
             chunk = os.read(fd, 65536)
         except OSError:
-            break
+            chunk = b""
         if not chunk:
+            exited_after = time.monotonic() - started
             break
         if b"\x1b[c" in chunk:
             os.write(fd, b"\x1b[?62;22c")
@@ -104,7 +109,7 @@ while time.monotonic() < deadline:
     if "Finished loading init.scm!" in log:
         break
 
-progress(f"stopping editor after {time.monotonic() - deadline + TIMEOUT:.1f} s")
+progress(f"stopping editor after {time.monotonic() - started:.1f} s")
 os.kill(pid, signal.SIGKILL)
 # Close the pty master before reaping: once the driver stops reading, the
 # editor's terminal holds unread output, and on macOS a killed process stays
@@ -117,7 +122,10 @@ log = read_log()
 
 failures = []
 if "Finished loading init.scm!" not in log:
-    failures.append(f"Steel init did not finish within {TIMEOUT:.0f} s")
+    if exited_after is not None:
+        failures.append(f"editor exited after {exited_after:.1f} s before Steel init finished")
+    else:
+        failures.append(f"Steel init did not finish within {TIMEOUT:.0f} s")
 failures.extend(
     f"native library {stem} did not register"
     for stem in libraries
