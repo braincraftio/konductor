@@ -22,6 +22,7 @@ authelia
 authelia's
 autocmd
 autocmds
+autocompact
 autofs
 automount
 autoread
@@ -560,6 +561,7 @@ trzsz
 ttyd
 ttyname
 tuios
+tunables
 tungstenite
 tunl
 udeps

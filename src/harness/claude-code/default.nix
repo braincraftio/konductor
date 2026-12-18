@@ -25,6 +25,23 @@
 #      additive regardless of order — verified against the shipped claude
 #      binary, not assumed).
 #
+#   4. LAUNCH DEFAULTS (env.nix, flags) → a generated store file the wrapper
+#      sources: environment defaults the caller's environment overrides, and
+#      flags placed ahead of the caller's argv. KONDUCTOR_CLAUDE_SETTINGS adds
+#      a --settings layer and KONDUCTOR_CLAUDE_PLUGINS_ENABLED=false drops the
+#      Konductor plugins, both read at wrapper runtime.
+#
+# Tunable → channel:
+#   settings.json key            settings            (konductor.claude-code.settings)
+#   forced environment value     settings.env
+#   default environment value    env                 (konductor.claude-code.environment)
+#   CLI flag                     flags               (konductor.claude-code.flags)
+#   Claude Code build            claudePackage       (konductor.claude-code.package)
+#   system prompt content        systemPromptFile
+#   policy no user can override  managed settings    (konductor.claude-code.managedSettings,
+#                                                     NixOS and nix-darwin)
+#   .claude.json                 not delivered: Claude Code rewrites it (auth, state)
+#
 # Why a writable seed dir instead of CLAUDE_CONFIG_DIR=<store path> directly:
 #   Claude WRITES to CLAUDE_CONFIG_DIR (.claude.json oauth, sessions/, plans/,
 #   caches). A read-only /nix/store path fails on first write with EACCES (the
@@ -124,8 +141,53 @@ lib.makeExtensible (
     # =========================================================================
     # Overlay-able data (downstream .extend targets)
     # =========================================================================
+    # settings  settings.json content; Claude Code applies its `env` block over
+    #           the process environment.
+    # env       launch-environment defaults (env.nix): exported only when the
+    #           caller's environment does not define the name; null drops one.
+    # flags     arguments placed ahead of the caller's own on every launch.
+    # claudePackage  the unwrapped Claude Code the wrapper executes.
     settings = baseSettings;
     inherit statusline;
+    claudePackage = pkgs.unstable.claude-code;
+    env = import ./env.nix { inherit lib rtk; };
+    flags = [ ];
+
+    # Sourced by the wrapper. A separate file, so no value passes through the
+    # wrapper's @placeholder@ substitution. Evaluation fails on a name the
+    # shell cannot export and on a flag the wrapper dispatches itself, where a
+    # second copy would bypass the wrapper's precedence rules.
+    launchDefaults =
+      let
+        invalidNames = lib.filter (name: builtins.match "[A-Za-z_][A-Za-z0-9_]*" name == null) (
+          lib.attrNames final.env
+        );
+        dispatched = lib.filter (
+          flag:
+          flag == "--settings"
+          || lib.hasPrefix "--settings=" flag
+          || lib.hasPrefix "--system-prompt" flag
+          || lib.hasPrefix "--append-system-prompt" flag
+        ) final.flags;
+        exportDefault = name: value: ''
+          if [[ -z "''${${name}+set}" ]]; then
+              export ${name}=${lib.escapeShellArg value}
+          fi
+        '';
+      in
+      if invalidNames != [ ] then
+        throw "konductor claude-code: env names must match [A-Za-z_][A-Za-z0-9_]*, got: ${lib.concatStringsSep ", " invalidNames}"
+      else if dispatched != [ ] then
+        throw "konductor claude-code: flags may not carry ${lib.concatStringsSep ", " dispatched}; use settings for --settings, and systemPromptFile or KONDUCTOR_CLAUDE_SYSTEM_PROMPT_* for the system prompt"
+      else
+        pkgs.writeText "konductor-claude-launch-defaults.sh" (
+          lib.concatStrings (
+            lib.mapAttrsToList exportDefault (lib.filterAttrs (_: value: value != null) final.env)
+          )
+          + ''
+            konductor_flags=(${lib.escapeShellArgs final.flags})
+          ''
+        );
 
     # =========================================================================
     # Explicit adapter layout: shared skills cannot be shadowed by files added
@@ -169,7 +231,9 @@ lib.makeExtensible (
     # settings.json — formats.json gives a real derivation, jq pretty-print,
     # cacheable, and $schema for editor validation.
     settingsDrv = mergeSettings (jsonFmt.generate "claude-settings-base.json" (
-      final.settings // { "$schema" = "https://json.schemastore.org/claude-code-settings.json"; }
+      lib.recursiveUpdate final.settings {
+        "$schema" = "https://json.schemastore.org/claude-code-settings.json";
+      }
     )) (tuiosRender final.statusline);
 
     # USER-TIER config dir (no skills/agents/hooks/mcp — those are plugins).
@@ -216,6 +280,11 @@ lib.makeExtensible (
     # wrapProgram flags. Defense-in-depth layers, each guarding a distinct,
     # historically-real failure:
     #   - HOME:? guard            → container with no $HOME
+    #   - launch defaults         → env.nix values yield to the caller's
+    #                               environment; baked flags precede the caller's
+    #   - plugin / settings hatch → KONDUCTOR_CLAUDE_PLUGINS_ENABLED and
+    #                               KONDUCTOR_CLAUDE_SETTINGS hard-error on a
+    #                               value they cannot dispatch
     #   - early exec on preset    → --set-default semantics; power-user override
     #   - GNU ln -sfnT           → concurrent link replacement, never nest
     #   - writable seed dir       → EACCES on store-path writes
@@ -234,25 +303,31 @@ lib.makeExtensible (
           buildInputs = [ pkgs.bash ];
           # substituteAll replaces @name@ with these (paths coerce to store paths).
           configDir = final.configDirDrv;
-          inherit (final) konductorPlugin practitionerPlugin systemPromptFile;
-          claude = pkgs.unstable.claude-code;
+          inherit (final)
+            konductorPlugin
+            practitionerPlugin
+            systemPromptFile
+            launchDefaults
+            ;
+          claude = final.claudePackage;
           ln = lib.getExe' pkgs.coreutils "ln";
           readlink = lib.getExe' pkgs.coreutils "readlink";
 
-          passthru = (pkgs.unstable.claude-code.passthru or { }) // {
-            unwrapped = pkgs.unstable.claude-code;
+          passthru = (final.claudePackage.passthru or { }) // {
+            unwrapped = final.claudePackage;
             configDir = final.configDirDrv;
             settings = final.settingsDrv;
             inherit (final)
               konductorPlugin
               practitionerPlugin
               systemPromptFile
+              launchDefaults
               devshellHook
               extend
               ;
           };
 
-          meta = (pkgs.unstable.claude-code.meta or { }) // {
+          meta = (final.claudePackage.meta or { }) // {
             mainProgram = "claude";
             description = "Konductor-wrapped Claude Code CLI (hermetic ~/.config/konductor-claude harness + plugins)";
           };

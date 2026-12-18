@@ -65,7 +65,7 @@ let
       versions
       catppuccinSources
       ;
-    claudeCodeSettings = cfg.claude-code.settings;
+    claudeCode = common.mkClaudeCode cfg.claude-code;
     opencodeSettings = cfg.opencode.settings;
     opencodeCliSettings = cfg.opencode.cli;
     opencodeEnvironment = cfg.opencode.environment;
@@ -185,7 +185,7 @@ in
             versions
             catppuccinSources
             ;
-          claudeCodeSettings = cfg.claude-code.settings;
+          claudeCode = common.mkClaudeCode cfg.claude-code;
           opencodeSettings = cfg.opencode.settings;
           opencodeCliSettings = cfg.opencode.cli;
           opencodeEnvironment = cfg.opencode.environment;

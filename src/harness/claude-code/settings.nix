@@ -6,10 +6,11 @@
 # MCP server definitions) is delivered by the konductor plugins via --plugin-dir,
 # NOT through settings.json. settings.json carries model/behavior, permissions,
 # the statusline pointer, and enabledPlugins (official LSP marketplace plugins).
+# Environment defaults live in env.nix, not in a settings `env` block.
 #
 # Consumers override via the konductor.claude-code.settings module option
 # (home-manager, nix-darwin, NixOS), merged with lib.recursiveUpdate in
-# src/config/default.nix, or via .extend on config.claude-code. `statusline`
+# src/harness/default.nix, or via .extend on config.claude-code. `statusline`
 # flows THROUGH final in default.nix so a downstream override recomputes this
 # attrset.
 
@@ -22,6 +23,8 @@
 }:
 
 let
+  effortLevel = "low";
+
   # Rex's agent context, the hooks `rex skill setup --agent claude` writes
   # with a store path in place of bare rex. SessionStart tells the session
   # which Rex pane holds it (REX_BLOCK); UserPromptSubmit names the Rex app
@@ -98,7 +101,7 @@ in
   # here, so it filters the picker but does not constrain the Default option
   # (enforceAvailableModels is managed-settings-only and not shippable from this
   # harness). The ANTHROPIC_DEFAULT_*_MODEL env vars below pin what each alias
-  # resolves to so `opus`/`sonnet`/`haiku`/`fable` land on these exact IDs.
+  # resolves to (env.nix) so `opus`/`sonnet`/`haiku`/`fable` land on these exact IDs.
   #
   # 1M context: applied where the model supports it AND is not already always-1M.
   #   - claude-opus-5-5      → always 1M; no suffix needed
@@ -114,7 +117,12 @@ in
     "claude-haiku-4-5"
   ];
 
-  effortLevel = "low";
+  # ── Effort — the top-level key is the default for models without an entry of
+  # their own (claude-opus-4-6 among them). In the user settings file Claude
+  # Code ignores it for Opus 5.5 and newer models, which take their level from
+  # a modelSettings entry. An override of one does not change the other. ──
+  inherit effortLevel;
+  modelSettings."claude-opus-5-5" = { inherit effortLevel; };
   alwaysThinkingEnabled = false;
   theme = "dark-daltonized";
   editorMode = "vim";
@@ -136,9 +144,17 @@ in
   # per-server per-machine approval prompts defeat the hermetic harness. ──
   enableAllProjectMcpServers = true;
 
-  # ── Compaction — manual only. Idle compaction rewrites the conversation while
-  # the terminal is unfocused, invalidating the prompt cache on return. Disable
-  # it so the cache stays warm across focus switches. /compact remains available. ──
+  # ── Compaction window — 1M tokens for every model. Unset, Claude Code's
+  # `auto` window is 400K on the native-1M models (Opus 5.5, Sonnet 5, Fable 5),
+  # so a session compacts near 367K. The window is capped at each model's
+  # context window: claude-haiku-4-5 stays at 200K. A modelSettings.<model>
+  # entry in the same file overrides this key for that model; --autocompact and
+  # /autocompact override it for one session. ──
+  autoCompactWindow = 1000000;
+
+  # ── Idle compaction — off. It rewrites the conversation while the terminal is
+  # unfocused, which compacts below autoCompactWindow and invalidates the prompt
+  # cache on return. /compact remains available. ──
   idleCompaction = false;
 
   # ── Checkpointing — disabled. /rewind snapshots add write overhead on every
@@ -155,26 +171,11 @@ in
 
   # NOTE: outputStyle is intentionally UNSET (opt-in via /output-style).
 
-  # rtk kill switches (recall store, telemetry, missing-hook warning) for
-  # Bash commands Claude runs; rtk reads them from its process environment.
-  env = lib.recursiveUpdate (lib.optionalAttrs (rtk != null) rtk.env) {
-    COLORTERM = "truecolor";
-
-    # ── Pin alias → model-ID resolution explicitly (no implicit "latest"). ──
-    # Each family alias resolves to exactly the ID in the roster above, with 1M
-    # asserted where the model supports it and isn't already always-1M.
-    ANTHROPIC_DEFAULT_FABLE_MODEL = "claude-fable-5";
-    ANTHROPIC_DEFAULT_SONNET_MODEL = "claude-sonnet-5";
-    ANTHROPIC_DEFAULT_OPUS_MODEL = "claude-opus-4-6[1m]";
-    ANTHROPIC_DEFAULT_HAIKU_MODEL = "claude-haiku-4-5";
-
-    # ── Never adaptive thinking (where enforceable). ──
-    # Reverts Opus 4.6 / Sonnet 4.6 to the fixed thinking budget instead of
-    # adaptive reasoning. No-op on Opus 5.5 / Fable 5 / Sonnet 5, which are
-    # always-adaptive at the model level. The harness ships the preference for
-    # sessions that select Opus 4.6 via the `opus` alias.
-    CLAUDE_CODE_DISABLE_ADAPTIVE_THINKING = "1";
-  };
+  # NOTE: `env` is intentionally UNSET. Claude Code applies settings `env` over
+  # the process environment, so a value here would override the caller's shell.
+  # Konductor's environment defaults are launch defaults in env.nix, which the
+  # caller's environment overrides; a consumer forces a value with
+  # konductor.claude-code.settings.env.
 
   # ── Statusline — absolute store path, hermetic. ──
   statusLine = {

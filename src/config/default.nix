@@ -6,9 +6,9 @@
   lib,
   versions,
   catppuccinSources ? null,
-  # Consumer settings.json overrides (module option konductor.claude-code.settings).
-  # recursiveUpdate onto settings.nix: attrsets merge per leaf, lists replace whole.
-  claudeCodeSettings ? { },
+  # Module options konductor.claude-code.{package,settings,environment,flags};
+  # src/harness/default.nix applies each to its harness attribute.
+  claudeCode ? { },
   opencodeSettings ? { },
   opencodeCliSettings ? { },
   opencodeEnvironment ? { },
@@ -49,7 +49,7 @@ let
     inherit
       pkgs
       lib
-      claudeCodeSettings
+      claudeCode
       opencodeSettings
       opencodeCliSettings
       opencodeEnvironment
@@ -145,8 +145,8 @@ in
   # Claude Code harness — wrapped CLI + user-tier config + two plugins.
   # Exposes .package (the wrapped `claude`), .configDirDrv, .devshellHook,
   # .konductorPlugin, .practitionerPlugin, and .extend (lib.makeExtensible).
-  # settingsDrv, configDirDrv and wrappedClaude read final.settings, so they
-  # rebuild from the merged value.
+  # Every derived derivation reads final.{settings,env,flags,claudePackage},
+  # so it rebuilds from the merged values.
   inherit (harness) claude-code;
 
   # ===========================================================================

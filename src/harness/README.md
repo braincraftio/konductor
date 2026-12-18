@@ -162,6 +162,35 @@ for a guide that matches that version. Nothing runs `rex skill setup` against `~
 - OpenCode: the skill only, through the shared catalog. `rex skill setup` installs no OpenCode hook
   ("OpenCode has no command hooks").
 
+## Claude Code tunables
+
+Home Manager, NixOS, and nix-darwin expose these overrides:
+
+```nix
+konductor.claude-code = {
+  settings.effortLevel = "high";
+  environment.CLAUDE_CODE_USE_BEDROCK = "1";
+  flags = [ "--effort" "high" ];
+  package = pkgs.claude-code;
+};
+```
+
+`settings` merges per leaf over `claude-code/settings.nix`; arrays replace whole. `environment`
+merges per name over `claude-code/env.nix`; the wrapper exports each value only when the caller's
+environment does not define the name, and `null` drops a default. `settings.env` is the forcing
+form: Claude Code applies it over the process environment. `flags` follow the harness flags and
+precede the caller's arguments. `package` replaces the pinned Claude Code.
+
+NixOS and nix-darwin add `konductor.claude-code.managedSettings`, installed as
+`managed-settings.d/10-konductor.json` in the system policy directory, which no user setting
+overrides.
+
+The shipped settings hold the auto-compact window at 1,000,000 tokens with idle compaction off.
+Values enter the Nix store: credentials use the runtime environment. Adapter consumers can use
+`.extend` to override `settings`, `env`, `flags`, or `claudePackage` directly; derived documents and
+the wrapper read the extended values. `claude-code/CLAUDE.md` lists every channel and the wrapper's
+runtime switches.
+
 ## OpenCode V2 configuration
 
 `nix build .#opencode` produces the configured CLI wrapper. Its runtime PATH is the full Konductor

@@ -593,6 +593,16 @@
             claude = konductorConfig.claude-code.package;
           };
 
+          # Claude Code harness tunables: the shipped settings, the wrapper's
+          # launch dispatch against a stub claude, and delivery of the module
+          # options through each module (src/checks/claude-code.nix).
+          claudeCodeChecks = import ./src/checks/claude-code.nix {
+            inherit pkgs lib nixpkgs;
+            inherit (konductorConfig) claude-code;
+            inherit (inputs) home-manager;
+            konductor = self;
+          };
+
           # Version blocks in docs and crate manifests (src/apps/sync-versions.nix):
           # apps.sync-versions rewrites them, checks.versions-sync gates drift.
           syncVersions = import ./src/apps/sync-versions.nix { inherit pkgs versions; };
@@ -706,6 +716,7 @@
             bundleCheck
             lintChecks
             rustChecks
+            claudeCodeChecks
             syncVersions
             ;
         }
@@ -810,7 +821,14 @@
       # Lint checks gate formatting (treefmt), Nix lints (statix), and dead
       # code (deadnix).
       checks = forAllSystems (
-        _system: sb: sb.toolChecks // sb.lintChecks // sb.rustChecks // { inherit (sb) bundleCheck; }
+        _system: sb:
+        sb.toolChecks
+        // sb.lintChecks
+        // sb.rustChecks
+        // sb.claudeCodeChecks
+        // {
+          inherit (sb) bundleCheck;
+        }
       );
 
       # nix fmt [paths] / nix fmt -- --ci: treefmt bound to every konductor

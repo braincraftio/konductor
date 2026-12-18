@@ -57,5 +57,10 @@
     "Read(./**/id_rsa)"
   ];
 
-  ask = [ ];
+  # git -C runs any subcommand in any repository, so no `git <subcommand>`
+  # rule matches it. An ask rule also overrides Claude Code's built-in
+  # read-only git approvals.
+  ask = [
+    "Bash(git -C:*)"
+  ];
 }
