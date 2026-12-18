@@ -12,8 +12,11 @@
 # Performance: Optimized for containers, VMs, 9p/NFS mounts
 #   - Increased timeouts for network filesystems
 #   - Minimal subprocess spawning
-
-"$schema" = "https://raw.githubusercontent.com/starship/starship/master/.github/config-schema.json"
+#
+# Schema: the taplo wrapper (src/config/formatters/taplo) validates this file
+# against config-schema.json fetched by hash at the packaged starship release
+# tag (versions.starship-schema). A "$schema" key here would take precedence
+# over that rule and fetch over the network on every lint.
 
 # Performance tuning for slow filesystems (9p, NFS, SSHFS)
 scan_timeout = 500

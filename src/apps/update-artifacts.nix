@@ -16,6 +16,11 @@
 #                                pulumi-resource-<name> plugin tarball of that
 #                                version per system
 #   pyright.version, url, hash   newest `pyright` wheel on PyPI
+#   starship-schema.version, hash
+#                                .github/config-schema.json at tag
+#                                v<pkgs.starship.version> (the packaged release,
+#                                not upstream's newest; the taplo wrapper
+#                                asserts they are equal)
 #
 # Wheel URLs are PyPI's content-addressed paths with SHA-256 from the PyPI
 # JSON API. Tarball hashes come from nix-prefetch-url, so every platform is
@@ -138,6 +143,12 @@ pkgs.writeShellApplication {
     # pyright (src/packages/pulumi.nix)
     wheel_record .pyright pyright
 
+    # starship schema (src/config/formatters/taplo)
+    starship_version=${pkgs.starship.version}
+    echo "starship-schema $(old '."starship-schema".version') -> $starship_version" >&2
+    stage "$(old '."starship-schema".version')" "$starship_version"
+    stage "$(old '."starship-schema".hash')" "$(prefetch "https://raw.githubusercontent.com/starship/starship/v$starship_version/.github/config-schema.json")"
+
     content=$(<"$file")
     for ((i = 0; i < ''${#replacements[@]}; i += 2)); do
       content=''${content/"\"''${replacements[i]}\""/"\"''${replacements[i + 1]}\""}
@@ -146,5 +157,5 @@ pkgs.writeShellApplication {
 
     echo "$(( ''${#replacements[@]} / 2 )) values updated in $file"
   '';
-  meta.description = "Update URL-fetched release records (terminal-browser, pulumi, pyright) in src/lib/versions.nix";
+  meta.description = "Update URL-fetched release records (terminal-browser, pulumi, pyright, starship-schema) in src/lib/versions.nix";
 }

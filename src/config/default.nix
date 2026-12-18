@@ -95,7 +95,7 @@ let
   formatters = rec {
     prettier = import ./formatters/prettier { inherit pkgs versions; };
     shfmt = import ./formatters/shfmt.nix { inherit pkgs; };
-    taplo = import ./formatters/taplo { inherit pkgs; };
+    taplo = import ./formatters/taplo { inherit pkgs lib versions; };
     biome = import ./formatters/biome { inherit pkgs; };
     nixfmt = import ./formatters/nixfmt.nix { inherit pkgs; };
     # Single formatting entrypoint (flake `formatter`, checks.treefmt, hooks)
