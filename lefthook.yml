@@ -105,8 +105,12 @@ pre-commit:
       run: actionlint {staged_files}
       tags: [ci, lint]
 
+    # "**/" requires a directory component, so root Dockerfiles need their
+    # own pattern.
     - name: docker-lint
-      glob: "**/Dockerfile*"
+      glob:
+        - "Dockerfile*"
+        - "**/Dockerfile*"
       run: hadolint {staged_files}
       tags: [docker, lint]
 
