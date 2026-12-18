@@ -1,0 +1,58 @@
+From 37b87c1277012dd8f6dbd8270ee22a70eeab7efd Mon Sep 17 00:00:00 2001
+From: usrbinkat <usrbinkat@braincraft.io>
+Date: Thu, 17 Dec 2026 17:50:32 -0800
+Subject: [PATCH] fix(steel): coalesce selection-did-change callbacks per view
+
+A Steel selection-did-change hook dispatched one job callback per
+SelectionDidChange event with dispatch_blocking_jobs. The main thread
+fires the event (one per scroll step of a mouse-wheel flood) and is the
+only consumer of the 1024-slot job channel, so a burst of more than 1024
+selection changes before the event loop drains callbacks fills the
+channel and send_blocking spins in block_on(send_timeout): the editor
+pegs a core and stops reading input.
+
+Keep at most one queued callback per view: the hook marks the view
+pending and skips further events for it; the callback clears the mark
+before it calls the Steel function, which reads the current selection.
+---
+ helix-term/src/commands/engine/steel/mod.rs | 20 ++++++++++++++++++--
+ 1 file changed, 18 insertions(+), 2 deletions(-)
+
+diff --git a/helix-term/src/commands/engine/steel/mod.rs b/helix-term/src/commands/engine/steel/mod.rs
+index e017874..91624a0 100644
+--- a/helix-term/src/commands/engine/steel/mod.rs
++++ b/helix-term/src/commands/engine/steel/mod.rs
+@@ -3600,12 +3600,28 @@ fn register_selection_did_change(
+     // TODO: Pass the information from the event in here - the doc id
+     // is probably the most helpful so that way we can look the document up
+     // and act accordingly?
++    //
++    // A selection change is state, not data: the callback reads the current
++    // selection when it runs, so one queued callback per view is enough. The
++    // main thread fires this hook (one event per scroll step of a wheel flood)
++    // and is also the only consumer of the 1024-slot job channel, so an
++    // unbounded stream of dispatches fills the channel and send_blocking
++    // spins on it. Coalescing per view keeps this hook's share of the channel
++    // to one entry per view.
++    let pending: Arc<Mutex<HashSet<ViewId>>> = Arc::default();
+     register_hook!(move |event: &mut SelectionDidChange<'_>| {
+-        let cloned_func = rooted.value().clone();
+         let view_id = event.view;
++        if !pending.lock().unwrap().insert(view_id) {
++            return Ok(());
++        }
++        let cloned_func = rooted.value().clone();
+         let callback =
+             construct_callback(generation, cloned_func, [view_id.into_steelval().unwrap()]);
+-        job::dispatch_blocking_jobs(callback);
++        let pending = Arc::clone(&pending);
++        job::dispatch_blocking_jobs(move |editor, compositor, jobs| {
++            pending.lock().unwrap().remove(&view_id);
++            callback(editor, compositor, jobs);
++        });
+ 
+         Ok(())
+     });
+-- 
+2.56.0
+

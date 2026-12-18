@@ -104,10 +104,19 @@ let
   # patches through to its vendor staging, so the vendored crates and the
   # build read the same patched Cargo.lock. plugins/default.nix pins native
   # plugins to the same revision.
+  #
+  # steel-selection-coalesce.patch keeps one queued selection-did-change
+  # callback per view. Without it a burst of selection changes (a mouse-wheel
+  # flood scrolls one step per event) fills the 1024-slot job channel that only
+  # the main thread drains, and send_blocking spins the main thread at 100%
+  # CPU with input stalled. The patch leaves Cargo.lock untouched.
   unwrapped = pkgs.steelix.passthru.unwrapped.overrideAttrs (
     finalAttrs: previousAttrs: {
       pname = "konductor-steelix-unwrapped";
-      patches = (previousAttrs.patches or [ ]) ++ [ ./steel-sesameos.patch ];
+      patches = (previousAttrs.patches or [ ]) ++ [
+        ./steel-sesameos.patch
+        ./steel-selection-coalesce.patch
+      ];
       cargoDeps = pkgs.rustPlatform.fetchCargoVendor {
         inherit (finalAttrs)
           src

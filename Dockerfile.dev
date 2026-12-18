@@ -3,14 +3,21 @@
 # Build: docker build -f Dockerfile.dev -t ghcr.io/braincraftio/konductor:dev .
 # Run:   docker run --rm -it ghcr.io/braincraftio/konductor:dev
 # Admin: docker run --rm -it -u kc2admin ghcr.io/braincraftio/konductor:dev
+#
+# Users (base image): kc2 = 1000, kc2admin = 1001, root = 0.
 
 ARG BASE_TAG=latest
 FROM ghcr.io/braincraftio/konductor:${BASE_TAG} AS base
 
-# Install dev environment using nix develop
-USER kc2admin
-RUN sudo nix develop konductor#dev --profile /nix/var/nix/profiles/dev -c true && \
-    sudo nix-env --set /nix/var/nix/profiles/dev
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+
+# Install dev environment using nix develop (root writes the system profile)
+USER 0
+RUN nix develop konductor#dev --profile /nix/var/nix/profiles/dev -c true && \
+    nix-env --set /nix/var/nix/profiles/dev
+
+# Validate tools as kc2admin
+USER 1001
 
 # Validate IDE tools (from idePackages)
 RUN lazygit --version && \
@@ -32,12 +39,15 @@ RUN git --version && \
 # Test stage for user validation
 FROM base AS test
 
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+
 # Validate kc2 permissions
-USER kc2
+USER 1000
 RUN touch /home/kc2/test && rm /home/kc2/test
 
-# Validate kc2admin permissions
-USER kc2admin
+# Validate kc2admin permissions; the sudo call is the check under test
+USER 1001
+# hadolint ignore=DL3004
 RUN touch /home/kc2admin/test && rm /home/kc2admin/test && \
     groups | grep -q kc2 && \
     (sudo whoami | grep -q root || true)
@@ -46,13 +56,13 @@ RUN touch /home/kc2admin/test && rm /home/kc2admin/test && \
 FROM base AS production
 
 # Workspace directory setup
-USER root
+USER 0
 RUN mkdir -p /workspace && \
     chown 1000:1000 /workspace && \
     chmod 2775 /workspace
 
 # Unprivileged kc2 user
-USER kc2
+USER 1000
 
 # Working directory
 WORKDIR /workspace

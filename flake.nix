@@ -296,6 +296,16 @@
             '';
           };
 
+          # Floods the Helix launcher with mouse-wheel events and asserts it
+          # keeps reading input and quits (src/programs/helix/wheel-check.py).
+          helixWheelCheck = pkgs.writeShellApplication {
+            name = "helix-wheel-check";
+            runtimeInputs = [ pkgs.konductor.pythonPackages.python ];
+            text = ''
+              exec python ${./src/programs/helix/wheel-check.py} "$@"
+            '';
+          };
+
           # Per-tool version checks: each depends only on its own package
           # closure, so bumping one tool does not invalidate other checks.
           # Follows nixpkgs testers.testVersion pattern.
@@ -356,7 +366,9 @@
             # libz (the platform's shared-library suffix) under the first
             # library's name has no abi_stable header, so steel-core dylib.rs
             # panics during init. A report of no native libraries at all
-            # does not count as detection.
+            # does not count as detection. The panic ends the editor before
+            # the deadline, so the report must name the early exit, not a
+            # timeout.
             helix-plugins-detects-abi-break =
               pkgs.runCommand "check-helix-plugins-detects-abi-break"
                 {
@@ -384,6 +396,27 @@
                     echo "plugin check found no native libraries to break" >&2
                     exit 1
                   fi
+                  if ! grep -q '^FAIL: editor exited after ' report; then
+                    echo "plugin check did not report the editor's early exit" >&2
+                    exit 1
+                  fi
+                  touch $out
+                '';
+            # A wheel scroll changes the selection on every step, and each
+            # change queues a Steel selection-did-change callback (scopeline
+            # registers one). The main thread drains that bounded job channel
+            # itself, so without steel-selection-coalesce.patch a 2000-event
+            # flood fills it and the editor spins in send_blocking with input
+            # stalled. The editor must accept every event and quit on :q!.
+            helix-wheel-flood =
+              pkgs.runCommand "check-helix-wheel-flood"
+                {
+                  nativeBuildInputs = [ helixWheelCheck ];
+                  meta.timeout = 300;
+                }
+                ''
+                  set -x
+                  timeout -k 10 270 helix-wheel-check ${lib.getExe programs.helix.package} 2000
                   touch $out
                 '';
             # The wrapper must load the Konductor config: every key in
