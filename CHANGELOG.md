@@ -1,3 +1,12 @@
+## [1.11.1](https://github.com/braincraftio/konductor/compare/v1.11.0...v1.11.1) (2026-12-18)
+
+### Bug Fixes
+
+* **helix:** report an early editor exit in the plugin check ([87602b8](https://github.com/braincraftio/konductor/commit/87602b89a9d8031df61a1663ee7fc446c3ca3fbc))
+* **helix:** stop a mouse-wheel flood from livelocking steelix ([ffaec24](https://github.com/braincraftio/konductor/commit/ffaec2416be399df6880f237d7247e13c6af74f6))
+* **lint:** lint root docker files and resolve their hadolint findings ([3a684f9](https://github.com/braincraftio/konductor/commit/3a684f9b98fb05959aff41aa84641769dd48ac4c))
+* **taplo:** validate starship.toml against a hash-pinned schema ([3e6773f](https://github.com/braincraftio/konductor/commit/3e6773f1ddfccaf23ecdc5c5087ec18eeedd7002))
+
 ## [1.11.0](https://github.com/braincraftio/konductor/compare/v1.10.0...v1.11.0) (2026-12-17)
 
 ### ⚠ BREAKING CHANGES
