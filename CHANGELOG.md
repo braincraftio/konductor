@@ -1,3 +1,9 @@
+## [1.12.0](https://github.com/braincraftio/konductor/compare/v1.11.1...v1.12.0) (2026-12-19)
+
+### Features
+
+* **claude-code:** declare harness tunables from nix with a 1m compaction window ([68aa230](https://github.com/braincraftio/konductor/commit/68aa2307ec2141f093c84075bd15d33dac223409))
+
 ## [1.11.1](https://github.com/braincraftio/konductor/compare/v1.11.0...v1.11.1) (2026-12-18)
 
 ### Bug Fixes
