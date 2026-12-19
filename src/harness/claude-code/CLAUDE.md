@@ -36,9 +36,10 @@ package-owned resources. The repository source tree is not an installable market
 output for local marketplace delivery.
 
 The `claude` binary itself is `wrappedClaude`: `runCommand` slurps `claude-wrapper.sh`,
-`substituteAll` bakes in the four store paths (`@configDir@`, `@konductorPlugin@`,
-`@practitionerPlugin@`, `@claude@`), and `shellcheck` gates the build. Upstream is pinned at
-`pkgs.unstable.claude-code` — not "whatever npm resolved."
+`substituteAll` bakes in its store paths (`@configDir@`, `@konductorPlugin@`,
+`@practitionerPlugin@`, `@systemPromptFile@`, `@launchDefaults@`, `@claude@`, `@ln@`, `@readlink@`),
+and `shellcheck` gates the build. Upstream is pinned at `pkgs.unstable.claude-code`
+(`claudePackage`) — not "whatever npm resolved."
 
 ## Hermeticity is total and co-bound — do not hedge against it
 
@@ -80,8 +81,11 @@ view can mask.
   writable dir, shares auth via `~/.claude.json` symlink, loads plugins. shellcheck'd at build.
 - `settings.nix` — `settings.json` content (model, effort, theme, attribution, `enabledPlugins`,
   statusline pointer). A plain attrset; serialized by `formats.json`, **never `builtins.toJSON`**.
-- `permissions.nix` — the `permissions` object (the security surface; `defaultMode`, allow/deny).
-  Isolated for review.
+- `env.nix` — launch-environment defaults (model pins, `COLORTERM`, rtk kill switches). The wrapper
+  exports each only when the caller's environment does not define it.
+- `permissions.nix` — the `permissions` object (the security surface; `defaultMode`, allow, deny,
+  ask). Isolated for review. `Bash(git -C:*)` is an ask rule: `git -C` runs any subcommand in any
+  repository, and an ask rule also overrides Claude Code's built-in read-only git approvals.
 - `statusline.{nix,sh}` — Catppuccin Frappé powerline, a `writeShellApplication` with hermetic
   `runtimeInputs`.
 - `context.md` — ships as the harness-global `CLAUDE.md` (distinct from this file).
@@ -118,24 +122,61 @@ The wrapper **does not** create `settings.local.json`. That's the user's file fo
 (hermetic base) + `settings.local.json` (user overrides), with local winning for scalar values and
 permission rules merging.
 
-**For provider-specific config** (AWS Bedrock, GCP Vertex, Azure), set env vars in the consuming
-flake's home-manager config, NOT in konductor's shipped defaults:
+The `/login` command writes to `settings.local.json` when that path is writable; the konductor
+wrapper seeds a writable `~/.config/konductor-claude/` so writes succeed.
+
+### Tunables
+
+Every tunable has one channel. Each is a harness attribute (`.extend`) and a module option under
+`konductor.claude-code` (home-manager, NixOS, nix-darwin):
+
+| Tunable                     | Harness attribute  | Module option     | Merge                  |
+| --------------------------- | ------------------ | ----------------- | ---------------------- |
+| `settings.json` key         | `settings`         | `settings`        | per leaf; lists whole  |
+| default environment value   | `env`              | `environment`     | per name; `null` drops |
+| forced environment value    | `settings.env`     | `settings.env`    | per name               |
+| CLI flag                    | `flags`            | `flags`           | appended               |
+| Claude Code build           | `claudePackage`    | `package`         | replaces               |
+| system prompt content       | `systemPromptFile` | —                 | replaces               |
+| policy no user can override | —                  | `managedSettings` | NixOS, nix-darwin only |
+
+- **`env` is a default, `settings.env` is a force.** The wrapper exports an `env` value only when
+  the caller's environment does not define the name, so `.envrc`, `home.sessionVariables` and a
+  one-off `VAR=x claude` all win. Claude Code applies `settings.env` over the process environment.
+  The shipped `settings.nix` sets no `env`.
+- **`flags`** precede the caller's argv. Evaluation rejects `--settings` and the system-prompt
+  flags, which the wrapper dispatches itself.
+- **Compaction.** `settings.autoCompactWindow = 1000000` with `idleCompaction = false`.
+  `CLAUDE_CODE_AUTO_COMPACT_WINDOW` and `--autocompact` outrank the setting, and
+  `CLAUDE_CODE_DISABLE_1M_CONTEXT` removes the window; none of them belongs in `env.nix`.
+- **Managed settings** install to `/etc/claude-code/managed-settings.d/10-konductor.json` (NixOS,
+  copied file) or `/Library/Application Support/ClaudeCode/managed-settings.d/10-konductor.json`
+  (nix-darwin, on activation). Invalid content stops Claude Code from starting.
+- **`.claude.json`** is not delivered: Claude Code rewrites it (auth, state).
+- Option values enter the Nix store. Credentials come from the runtime environment.
 
 ```nix
-# ~/.config/home-manager/hosts/cisco.nix
-home.sessionVariables = {
-  CLAUDE_CODE_USE_BEDROCK = "1";
-  AWS_REGION = "us-east-1";
-  AWS_PROFILE = "default";
-  ANTHROPIC_DEFAULT_SONNET_MODEL = "us.anthropic.claude-sonnet-4-5-20250929-v1:0[1m]";
-  ANTHROPIC_DEFAULT_OPUS_MODEL = "us.anthropic.claude-opus-4-6-v1[1m]";
-  ANTHROPIC_DEFAULT_HAIKU_MODEL = "us.anthropic.claude-haiku-4-5-20251001-v1:0";
+konductor.claude-code = {
+  settings.effortLevel = "high";
+  environment = {
+    CLAUDE_CODE_USE_BEDROCK = "1";
+    AWS_REGION = "us-east-1";
+    ANTHROPIC_DEFAULT_OPUS_MODEL = "us.anthropic.claude-opus-4-6-v1[1m]";
+    COLORTERM = null;
+  };
+  flags = [ "--effort" "high" ];
+  package = pkgs.claude-code;
 };
 ```
 
-Or in project `.envrc` for per-workspace overrides. The `/login` command writes to
-`settings.local.json` when that path is writable; the konductor wrapper seeds a writable
-`~/.config/konductor-claude/` so writes succeed.
+Runtime switches, read by the wrapper on every launch (`.envrc`, shell):
+
+- `KONDUCTOR_CLAUDE_SETTINGS` — a file path or inline JSON passed as `--settings`; skipped when the
+  caller passes `--settings`. An unreadable path is an error.
+- `KONDUCTOR_CLAUDE_PLUGINS_ENABLED=false` — launch without the two Konductor plugins. Any value
+  other than `true` or `false` is an error.
+- `KONDUCTOR_CLAUDE_SYSTEM_PROMPT_{ENABLED,FILE,FILE_MODE}` — see `claude-wrapper.sh`.
+- A preset `CLAUDE_CONFIG_DIR` bypasses the seeded directory; launch defaults still apply.
 
 ## Verifying a change
 
@@ -148,3 +189,8 @@ nix build .#                  # or the harness attr; default.nix is shellcheck-g
 `claude-wrapper.sh` is shellcheck'd inside `wrappedClaude`; a wrapper edit that fails shellcheck
 fails the build. For a settings/permissions change, the `formats.json` derivation validates JSON
 shape at build time.
+
+`src/checks/claude-code.nix` holds the harness checks: `claude-code-settings` (shipped values),
+`claude-code-wrapper` (`claude-wrapper-test.sh` against a stub `claude`), `claude-code-rejects`
+(evaluation errors), and `claude-code-{home,nixos,darwin}-module` (module options reach the
+installed wrapper). Build one with `nix build .#checks.x86_64-linux.claude-code-wrapper`.

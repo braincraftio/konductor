@@ -4,7 +4,10 @@
   formatters,
   linters,
   languages,
-  claudeCodeSettings ? { },
+  # konductor.claude-code module options: settings and environment merge per
+  # leaf over the harness defaults, flags append, a non-null package replaces
+  # the pinned Claude Code.
+  claudeCode ? { },
   opencodeSettings ? { },
   opencodeCliSettings ? { },
   opencodeEnvironment ? { },
@@ -30,7 +33,15 @@ in
         rtk
         ;
     }).extend
-      (_final: prev: { settings = lib.recursiveUpdate prev.settings claudeCodeSettings; });
+      (
+        _final: prev: {
+          settings = lib.recursiveUpdate prev.settings (claudeCode.settings or { });
+          env = lib.recursiveUpdate prev.env (claudeCode.environment or { });
+          flags = prev.flags ++ (claudeCode.flags or [ ]);
+          claudePackage =
+            if (claudeCode.package or null) != null then claudeCode.package else prev.claudePackage;
+        }
+      );
   opencode =
     (import ./opencode {
       package = opencodePackage;

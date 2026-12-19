@@ -6,7 +6,9 @@
 #
 # Exports:
 #   mkOptions    - NixOS/HM/darwin option definitions
-#   mkPackages   - Full devshell packages (SSOT: packages/default.nix fullPackages)
+#   mkClaudeCode - konductor.claude-code options the harness consumes
+#   mkManagedSettingsOption - konductor.claude-code.managedSettings (NixOS, darwin)
+#   mkPackages  - Full devshell packages (SSOT: packages/default.nix fullPackages)
 #   mkPrograms   - IDE program packages: helix, tuios (for home.packages)
 #   mkHomeFiles  - Config files for home.file (bashrc, starship, atuin, etc.)
 #   mkFullEnv    - All environment variables including tool config paths
@@ -123,16 +125,106 @@
           Apache-only default
         '';
       };
-      claude-code.settings = lib.mkOption {
-        inherit (pkgs.formats.json { }) type;
-        default = { };
-        description = ''
-          Overrides for the wrapped Claude Code settings.json, merged onto the
-          konductor defaults (src/harness/claude-code/settings.nix) with
-          lib.recursiveUpdate. Attrsets merge per leaf (env keeps unset konductor
-          keys); lists replace whole (availableModels is the full roster).
-        '';
+      claude-code = {
+        package = lib.mkOption {
+          type = lib.types.nullOr lib.types.package;
+          default = null;
+          defaultText = lib.literalExpression "pkgs.unstable.claude-code";
+          description = ''
+            Claude Code build the Konductor wrapper executes. null keeps the
+            build pinned by the Konductor flake.
+          '';
+        };
+        settings = lib.mkOption {
+          inherit (pkgs.formats.json { }) type;
+          default = { };
+          example = lib.literalExpression ''
+            {
+              effortLevel = "high";
+              autoCompactWindow = 400000;
+              env.ANTHROPIC_BASE_URL = "https://gateway.example";
+            }
+          '';
+          description = ''
+            Overrides for the wrapped Claude Code settings.json, merged onto the
+            konductor defaults (src/harness/claude-code/settings.nix) with
+            lib.recursiveUpdate. Attrsets merge per leaf; lists replace whole
+            (availableModels is the full roster). Any settings.json key is
+            accepted. Claude Code applies the `env` key over the process
+            environment, so `settings.env` forces a value where `environment`
+            only sets a default.
+          '';
+        };
+        environment = lib.mkOption {
+          type = lib.types.attrsOf (lib.types.nullOr lib.types.str);
+          default = { };
+          example = lib.literalExpression ''
+            {
+              CLAUDE_CODE_USE_BEDROCK = "1";
+              ANTHROPIC_DEFAULT_OPUS_MODEL = "claude-opus-5-5";
+              COLORTERM = null;
+              KONDUCTOR_CLAUDE_PLUGINS_ENABLED = "false";
+            }
+          '';
+          description = ''
+            Launch-environment defaults for the wrapped claude, merged over
+            Konductor's (src/harness/claude-code/env.nix). The wrapper exports
+            a variable only when the caller's environment does not define it,
+            so a shell export, .envrc or home.sessionVariables value wins.
+            null drops a Konductor default. Accepts any variable, including
+            the wrapper's own KONDUCTOR_CLAUDE_* switches and CLAUDE_CONFIG_DIR.
+            Values enter the Nix store; do not place credentials here.
+          '';
+        };
+        flags = lib.mkOption {
+          type = lib.types.listOf lib.types.str;
+          default = [ ];
+          example = lib.literalExpression ''
+            [
+              "--autocompact"
+              "500k"
+              "--plugin-dir"
+              "''${./my-plugin}"
+            ]
+          '';
+          description = ''
+            Arguments the wrapper places ahead of the caller's on every launch.
+            --settings and the system-prompt flags are refused at evaluation:
+            use `settings`, and KONDUCTOR_CLAUDE_SYSTEM_PROMPT_* for the prompt.
+          '';
+        };
       };
+    };
+
+  # konductor.claude-code → the `claudeCode` argument of mkPackages and
+  # src/config. Options outside the harness (managedSettings) stay behind.
+  mkClaudeCode = claudeCode: {
+    inherit (claudeCode)
+      package
+      settings
+      environment
+      flags
+      ;
+  };
+
+  # System modules only: policy settings no user, project or flag overrides.
+  mkManagedSettingsOption =
+    { pkgs }:
+    lib.mkOption {
+      inherit (pkgs.formats.json { }) type;
+      default = { };
+      example = lib.literalExpression ''
+        {
+          enforceAvailableModels = true;
+          permissions.disableBypassPermissionsMode = "disable";
+        }
+      '';
+      description = ''
+        Claude Code managed settings for every user of the machine, written as
+        managed-settings.d/10-konductor.json in Claude Code's system directory.
+        Managed settings outrank user, project, local and --settings values.
+        Empty writes no file.
+      '';
     };
 
   # ===========================================================================
@@ -164,7 +256,7 @@
       lib,
       versions,
       catppuccinSources,
-      claudeCodeSettings ? { },
+      claudeCode ? { },
       opencodeSettings ? { },
       opencodeCliSettings ? { },
       opencodeEnvironment ? { },
@@ -185,7 +277,7 @@
           lib
           versions
           catppuccinSources
-          claudeCodeSettings
+          claudeCode
           opencodeSettings
           opencodeCliSettings
           opencodeEnvironment
