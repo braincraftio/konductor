@@ -1,3 +1,17 @@
+## [1.13.0](https://github.com/braincraftio/konductor/compare/v1.12.0...v1.13.0) (2026-12-20)
+
+### Features
+
+* **home-manager:** add the opencode background service option ([506fb5e](https://github.com/braincraftio/konductor/commit/506fb5e0a2a9a12fee17bfcf7cd92b1f1de33168))
+
+### Bug Fixes
+
+* **ansible:** add the httpx http2 extra to the ansible environment ([730404e](https://github.com/braincraftio/konductor/commit/730404e76575f31e4ed53d0c2f894ed927dddfa4))
+
+### Refactoring
+
+* **ansible:** consume nixpkgs mitogen instead of a local build ([93bcf48](https://github.com/braincraftio/konductor/commit/93bcf4888f88de9b8d831bd11aab1436980e59af))
+
 ## [1.12.0](https://github.com/braincraftio/konductor/compare/v1.11.1...v1.12.0) (2026-12-19)
 
 ### Features
