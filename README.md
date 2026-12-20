@@ -1134,7 +1134,7 @@ Individual package outputs share the same evaluated package set as the devshells
 
 ```bash
 nix build .#atuin .#k0sctl .#terminal-browser .#opencode
-nix build .#mitogen .#ansible .#python-env .#pulumi .#pulumi-cli
+nix build .#ansible .#python-env .#pulumi .#pulumi-cli
 nix build .#forgejo-runner
 nix build .#k0s          # Linux
 nix build .#code-server  # x86_64-linux

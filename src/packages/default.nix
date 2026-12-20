@@ -78,8 +78,9 @@ rec {
   # AI tools
   aiPackages = ai.packages;
 
-  # Ansible toolchain: engine (ansible-core + httpx) + the hermetic ansible-lint
-  # wrapper, shipped together. full-shell-only (see fullPackages).
+  # Ansible toolchain: engine (ansible-core + mitogen, httpx, kubernetes; the
+  # nixpkgs `ansible` collection bundle via ansible-core) + the hermetic
+  # ansible-lint wrapper, shipped together. full-shell-only (see fullPackages).
   ansiblePackages = ansible.packages;
 
   # Alias wrappers package (provides k, ll, la, etc. as executables)

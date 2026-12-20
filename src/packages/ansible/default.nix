@@ -2,10 +2,14 @@
 # Ansible toolchain — engine + mitogen acceleration + linter.
 #
 # ansible-core runs from a python.withPackages environment that adds mitogen,
-# httpx and kubernetes to the binary-cached ansible-core.
-# mitogen is built from the versions.nix pin (nixos-25.11 ships 0.3.33, too
-# old for Ansible 14). The serverscom.mitogen Galaxy collection exposes
-# mitogen_linear as an FQCN strategy name.
+# httpx and kubernetes to the binary-cached ansible-core. nixpkgs ansible-core
+# propagates the `ansible` community package, so its bundled collections
+# (ansible.utils, community.general, ...) and their Python dependencies
+# (netaddr for the ansible.utils ip filters) are already in the environment.
+# mitogen is the nixpkgs package (pkgs.konductor.pythonPackages.mitogen); pin
+# it locally again only while nixpkgs lags the release Ansible requires. The
+# serverscom.mitogen Galaxy collection exposes mitogen_linear as an FQCN
+# strategy name.
 #
 # The wrapper bakes ANSIBLE_STRATEGY_PLUGINS,
 # ANSIBLE_STRATEGY, and ANSIBLE_COLLECTIONS_PATH into all ansible
@@ -22,30 +26,14 @@ let
   inherit (python3Packages) python;
 
   # mitogen — persistent remote Python interpreter + RPC.
-  # Zero runtime deps beyond stdlib + setuptools.
-  mitogen = python3Packages.buildPythonPackage {
-    pname = "mitogen";
-    inherit (versions.ansible.mitogen) version;
-    pyproject = true;
-
-    src = pkgs.fetchFromGitHub {
-      owner = "mitogen-hq";
-      repo = "mitogen";
-      tag = "v${versions.ansible.mitogen.version}";
-      inherit (versions.ansible.mitogen) hash;
-    };
-
-    build-system = [ python3Packages.setuptools ];
-    doCheck = false;
-    pythonImportsCheck = [ "mitogen" ];
-  };
+  inherit (python3Packages) mitogen;
 
   ansibleCore = python3Packages.ansible-core;
 
   # ansible-core with mitogen + httpx + kubernetes importable. withPackages
-  # composes the binary-cached ansible-core, httpx and kubernetes with the
-  # pinned mitogen; only mitogen is built. Overriding ansible-core's
-  # extraPackages would rebuild ansible-core itself, off the binary cache.
+  # composes the binary-cached packages; nothing is built. Overriding
+  # ansible-core's extraPackages would rebuild ansible-core itself, off the
+  # binary cache.
   ansibleEnv = python.withPackages (_ps: [
     ansibleCore
     mitogen
@@ -130,6 +118,6 @@ in
   env = { };
 
   meta = {
-    description = "ansible-core (with mitogen ${versions.ansible.mitogen.version} + httpx) plus the hermetic ansible-lint wrapper";
+    description = "ansible-core (with mitogen ${mitogen.version} + httpx) plus the hermetic ansible-lint wrapper";
   };
 }

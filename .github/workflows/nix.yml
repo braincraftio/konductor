@@ -91,7 +91,7 @@ jobs:
           SYSTEM: ${{ matrix.system }}
         run: |
           packages=(
-            ci flakehub-push k0sctl terminal-browser opencode mitogen ansible
+            ci flakehub-push k0sctl terminal-browser opencode ansible
             python-env pulumi pulumi-cli
           )
           targets=()

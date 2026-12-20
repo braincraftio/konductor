@@ -784,7 +784,6 @@
             k0sctl
             terminal-browser
             ;
-          mitogen = sb.packages.ansible.mitogen;
           opencode = sb.packages.opencode;
           claude-code = sb.konductorConfig.claude-code.package;
           ansible = sb.packages.ansible.package;

@@ -34,10 +34,6 @@
   };
 
   ansible = {
-    mitogen = {
-      version = "0.3.54";
-      hash = "sha256-fDi/XvRdVGb+cPkLyr78J5RUIcMS/2WO7fIROlHr7YI=";
-    };
     serverscomCollection = {
       version = "1.4.1";
       hash = "sha256-5wumT5QPI42/JCcNlQN8fiZf80QBGu1h6/uWYTiKgf4=";
