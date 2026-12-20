@@ -2,10 +2,11 @@
 # Ansible toolchain — engine + mitogen acceleration + linter.
 #
 # ansible-core runs from a python.withPackages environment that adds mitogen,
-# httpx and kubernetes to the binary-cached ansible-core. nixpkgs ansible-core
-# propagates the `ansible` community package, so its bundled collections
-# (ansible.utils, community.general, ...) and their Python dependencies
-# (netaddr for the ansible.utils ip filters) are already in the environment.
+# httpx (with its http2 extra) and kubernetes to the binary-cached
+# ansible-core. nixpkgs ansible-core propagates the `ansible` community
+# package, so its bundled collections (ansible.utils, community.general, ...)
+# and their Python dependencies (netaddr for the ansible.utils ip filters) are
+# already in the environment.
 # mitogen is the nixpkgs package (pkgs.konductor.pythonPackages.mitogen); pin
 # it locally again only while nixpkgs lags the release Ansible requires. The
 # serverscom.mitogen Galaxy collection exposes mitogen_linear as an FQCN
@@ -30,16 +31,21 @@ let
 
   ansibleCore = python3Packages.ansible-core;
 
-  # ansible-core with mitogen + httpx + kubernetes importable. withPackages
-  # composes the binary-cached packages; nothing is built. Overriding
-  # ansible-core's extraPackages would rebuild ansible-core itself, off the
-  # binary cache.
-  ansibleEnv = python.withPackages (_ps: [
-    ansibleCore
-    mitogen
-    python3Packages.httpx
-    python3Packages.kubernetes
-  ]);
+  # ansible-core with mitogen + httpx[http2] + kubernetes importable.
+  # withPackages composes the binary-cached packages; nothing is built.
+  # Overriding ansible-core's extraPackages would rebuild ansible-core itself,
+  # off the binary cache. The mitogen strategy runs connection: local modules
+  # in this interpreter, so their Python dependencies are listed here.
+  ansibleEnv = python.withPackages (
+    _ps:
+    [
+      ansibleCore
+      mitogen
+      python3Packages.httpx
+      python3Packages.kubernetes
+    ]
+    ++ python3Packages.httpx.optional-dependencies.http2
+  );
 
   # Strategy plugin path.
   strategyPluginsPath = "${mitogen}/${python.sitePackages}/ansible_mitogen/plugins/strategy";
@@ -118,6 +124,6 @@ in
   env = { };
 
   meta = {
-    description = "ansible-core (with mitogen ${mitogen.version} + httpx) plus the hermetic ansible-lint wrapper";
+    description = "ansible-core (with mitogen ${mitogen.version} + httpx[http2]) plus the hermetic ansible-lint wrapper";
   };
 }
