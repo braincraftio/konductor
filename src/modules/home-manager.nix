@@ -26,6 +26,14 @@
 #                                close, editor_names, wrap, …)
 # services.rex.environment.REX_CONFIG set by the account replaces Konductor's.
 #
+# konductor.opencode.service runs the wrapped opencode as the OpenCode
+# background service (`opencode serve --service`, the server plain `opencode`
+# clients discover and attach to) in the `opencode` systemd user unit, Linux
+# only. hostname/port/cors become serve flags, which override
+# ~/.config/opencode/service.json; the server password stays OpenCode-managed
+# in that file. Exposing it beyond loopback (e.g. tailscale serve) is the
+# host's concern.
+#
 # Usage in consumer flake.nix:
 #   inputs.konductor.url = "github:braincraftio/konductor";
 #
@@ -97,6 +105,51 @@ in
   imports = [ konductor.inputs.rex.homeManagerModules.default ];
 
   options.konductor = lib.recursiveUpdate (common.mkOptions { inherit pkgs; }) {
+    opencode.service = {
+      enable = lib.mkEnableOption ''
+        the OpenCode background service as a systemd user unit (Linux only):
+        Konductor's wrapped `opencode serve --service`, the server a plain
+        `opencode` discovers through its registration under
+        $XDG_STATE_HOME/opencode and attaches to. Restarted whenever it exits;
+        with lingering it runs from boot and across logout
+      '';
+      hostname = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+        example = "0.0.0.0";
+        description = ''
+          Listen address (--hostname). null keeps OpenCode's service.json value,
+          else 127.0.0.1. A value here overrides `opencode service set hostname`.
+        '';
+      };
+      port = lib.mkOption {
+        type = lib.types.nullOr lib.types.port;
+        default = null;
+        description = ''
+          Listen port (--port). null keeps OpenCode's service.json value, else
+          the channel default (49374 for release builds). A value here overrides
+          `opencode service set port`.
+        '';
+      };
+      cors = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+        example = [ "https://quartz.example.ts.net" ];
+        description = "Additional allowed CORS origins (--cors, repeated); empty keeps service.json.";
+      };
+      environmentFile = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+        example = "/run/user/1000/secrets/opencode";
+        description = ''
+          Runtime path to a systemd EnvironmentFile (KEY=VALUE lines), for
+          provider credentials. A string, never a Nix path, so the file is not
+          copied into the store. The server password is not set here: OpenCode
+          generates it once and keeps it in ~/.config/opencode/service.json,
+          where discovering clients read it.
+        '';
+      };
+    };
     rex = {
       enable = lib.mkEnableOption "Rex through the vendor's home-manager module (CLI, terminfo, ssh guard)";
       package = lib.mkOption {
@@ -154,6 +207,10 @@ in
         message = "konductor.rex.server.enable requires konductor.rex.enable.";
       }
       {
+        assertion = cfg.opencode.service.enable -> pkgs.stdenv.hostPlatform.isLinux;
+        message = "konductor.opencode.service.enable is Linux only (systemd user unit).";
+      }
+      {
         assertion = cfg.rex.server.enable -> cfg.rex.package != null;
         message = ''
           konductor.rex.server.enable requires konductor.rex.package. With
@@ -162,6 +219,61 @@ in
         '';
       }
     ];
+
+    # The unit's environment is systemd's, not a login shell's: the launcher
+    # sources hm-session-vars.sh so the server, and every tool shell it spawns,
+    # sees the same Konductor environment and profile PATH as an interactive
+    # shell. ExecStart is the wrapped opencode (packages.opencode), which also
+    # exports OPENCODE_CONFIG and the harness variables itself.
+    systemd.user.services.opencode = lib.mkIf cfg.opencode.service.enable {
+      Unit = {
+        Description = "OpenCode background service (opencode serve --service)";
+        After = [ "network.target" ];
+      };
+      Service = {
+        ExecStart = lib.getExe (
+          pkgs.writeShellApplication {
+            name = "konductor-opencode-service";
+            text = ''
+              # hm-session-vars.sh expands unset variables (XCURSOR_PATH,
+              # XDG_DATA_DIRS, ...) without defaults; source it without nounset.
+              set +u
+              # shellcheck disable=SC1091
+              . "${config.home.profileDirectory}/etc/profile.d/hm-session-vars.sh"
+              set -u
+              export PATH="${config.home.profileDirectory}/bin''${PATH:+:''${PATH}}"
+              exec ${
+                lib.escapeShellArgs (
+                  [
+                    (lib.getExe packages.opencode)
+                    "serve"
+                    "--service"
+                  ]
+                  ++ lib.optionals (cfg.opencode.service.hostname != null) [
+                    "--hostname"
+                    cfg.opencode.service.hostname
+                  ]
+                  ++ lib.optionals (cfg.opencode.service.port != null) [
+                    "--port"
+                    (toString cfg.opencode.service.port)
+                  ]
+                  ++ lib.concatMap (origin: [
+                    "--cors"
+                    origin
+                  ]) cfg.opencode.service.cors
+                )
+              }
+            '';
+          }
+        );
+        Restart = "always";
+        RestartSec = 5;
+      }
+      // lib.optionalAttrs (cfg.opencode.service.environmentFile != null) {
+        EnvironmentFile = cfg.opencode.service.environmentFile;
+      };
+      Install.WantedBy = [ "default.target" ];
+    };
 
     services.rex = {
       inherit (cfg.rex.server) enable;
@@ -229,7 +341,19 @@ in
         #     pkgs.zstd
         #   ]}";
         # }
-        // konductorConfig.opencode.env
+        # hm-session-vars.sh writes each value inside double quotes unescaped;
+        # the harness values carry JSON (OPENCODE_CLI_CONFIG_CONTENT, with
+        # quotes and "$schema"), escaped as home-manager's programs.opencode
+        # does for the same variables.
+        // lib.mapAttrs (
+          _:
+          lib.escape [
+            "\\"
+            "\""
+            "$"
+            "`"
+          ]
+        ) konductorConfig.opencode.env
         // {
           # Language env vars — mirrors konductor.nix:144-153
           UV_SYSTEM_PYTHON = "1";

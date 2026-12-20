@@ -609,6 +609,7 @@ worktree
 writeback
 xantusia
 xattr
+xcursor
 xfsprogs
 yamllint
 Yazelix
