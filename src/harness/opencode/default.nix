@@ -16,6 +16,7 @@
   linters,
   languages,
   package ? pkgs.opencode,
+  tuios ? pkgs.tuios,
 }:
 
 lib.makeExtensible (
@@ -73,6 +74,38 @@ lib.makeExtensible (
           } "$out/package.json"
         '';
 
+    # What `tuios integration install opencode --mcp` writes, from
+    # `tuios integration render`: the V1 server plugin, the V2 plugin beside
+    # it, the MCP entry and the skill stub, for the tuios build in use.
+    tuiosRender = pkgs.runCommand "opencode-tuios-render" { nativeBuildInputs = [ tuios ]; } ''
+      HOME="$TMPDIR" tuios integration render opencode --command ${lib.getExe tuios} --mcp > $out
+    '';
+
+    # The rendered plugin files in tuios's layout: tui.js imports
+    # ../tuios-agent-state.js. The package.json exports the V2 CLI entry the
+    # cli.json plugins list loads, and the server entry OpenCode discovers.
+    tuiosPlugin =
+      pkgs.runCommand "konductor-opencode-tuios-plugin" { nativeBuildInputs = [ pkgs.jq ]; }
+        ''
+          mkdir -p "$out/tuios-agent-state"
+          for f in plugins/tuios-agent-state.js plugins/tuios-agent-state/index.js plugins/tuios-agent-state/tui.js; do
+            jq -j --arg p "$f" '.files[] | select(.anchor == "config" and .path == $p) | .content' \
+              ${final.tuiosRender} > "$out/''${f#plugins/}"
+            test -s "$out/''${f#plugins/}"
+          done
+          install -Dm644 ${
+            jsonFmt.generate "package.json" {
+              name = "tuios-agent-state";
+              inherit (tuios) version;
+              type = "module";
+              exports = {
+                "./server" = "./index.js";
+                "./tui" = "./tui.js";
+              };
+            }
+          } "$out/tuios-agent-state/package.json"
+        '';
+
     config = lib.recursiveUpdate baseConfig {
       skills = [ (builtins.toString skill.directory) ];
       # Interpolation copies each file into the store and keeps its string
@@ -95,11 +128,25 @@ lib.makeExtensible (
           package = "${./navigation}";
           options.helper = lib.getExe navigation;
         }
+        # tuios agent state, approvals and cost for the pane OpenCode runs in.
+        { package = "${final.tuiosPlugin}/tuios-agent-state"; }
       ];
     };
     instructionsFile = ./instructions.md;
 
-    configDrv = jsonFmt.generate "opencode.json" final.config;
+    # The rendered tuios MCP command joins mcp.servers in OpenCode V2's shape,
+    # with the defaults the other servers carry.
+    configDrv = pkgs.runCommand "opencode.json" { nativeBuildInputs = [ pkgs.jq ]; } ''
+      jq --slurpfile r ${final.tuiosRender} '
+        .mcp.servers.tuios = {
+          type: "local",
+          command: ($r[0].files[] | select(.path == "opencode.json") | .content.mcp.tuios.command),
+          disabled: false,
+          codemode: true,
+          protocol: "legacy"
+        }
+      ' ${jsonFmt.generate "opencode-base.json" final.config} > $out
+    '';
 
     tuiDrv = jsonFmt.generate "opencode-cli.json" final.tui;
 
