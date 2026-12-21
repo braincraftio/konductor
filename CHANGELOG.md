@@ -1,3 +1,13 @@
+## [1.13.1](https://github.com/braincraftio/konductor/compare/v1.13.0...v1.13.1) (2026-12-21)
+
+### Bug Fixes
+
+* **qcow2:** update open-sesame to v1.29.3 ([c8a1ed8](https://github.com/braincraftio/konductor/commit/c8a1ed8e5d4d4620cb3efcb63e844144f3952b3f))
+
+### Build
+
+* **nix:** update the nixpkgs fork to opencode 2.6.6 ([2461241](https://github.com/braincraftio/konductor/commit/24612416543b967dcea82e7d760a27cd6451b110))
+
 ## [1.13.0](https://github.com/braincraftio/konductor/compare/v1.12.0...v1.13.0) (2026-12-20)
 
 ### Features
