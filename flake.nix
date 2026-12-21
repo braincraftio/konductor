@@ -63,7 +63,7 @@
     # image come from that one release. Bump: change the tag, then
     # nix flake update open-sesame.
     open-sesame = {
-      url = "github:ScopeCreep-zip/open-sesame/v1.29.2";
+      url = "github:ScopeCreep-zip/open-sesame/v1.29.3";
     };
 
     # Forked Forgejo runner with workspace isolation (pre-release).
