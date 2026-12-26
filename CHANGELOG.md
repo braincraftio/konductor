@@ -1,3 +1,10 @@
+## [1.14.0](https://github.com/braincraftio/konductor/compare/v1.13.1...v1.14.0) (2026-12-26)
+
+### Features
+
+* **claude-code:** default to opus 5.6 and add the newest models ([dbf64ca](https://github.com/braincraftio/konductor/commit/dbf64ca3884f6aeaaac217e4ab868514535f1648))
+* **harness:** add tree-repo and tree-workspace skills and maintain harness instructions ([39e0e61](https://github.com/braincraftio/konductor/commit/39e0e61468b65465f026963d4fe961cf2c26e5c3))
+
 ## [1.13.1](https://github.com/braincraftio/konductor/compare/v1.13.0...v1.13.1) (2026-12-21)
 
 ### Bug Fixes
