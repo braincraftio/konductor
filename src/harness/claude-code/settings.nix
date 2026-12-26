@@ -88,41 +88,57 @@ in
 
 {
   # ── Model / behavior — konductor defaults ──
-  # Default: Opus 5.5 (always 1M context, no suffix needed). Opus 5.5 is
-  # always-adaptive at the model level — CLAUDE_CODE_DISABLE_ADAPTIVE_THINKING
-  # is a no-op on it, same as Fable 5 and Sonnet 5. The harness ships the
-  # preference where it can hold (Opus 4.6 via the `opus` alias below) but
-  # defaults to the strongest available model. `model` is read once at session
-  # start; use /model to switch mid-session.
-  model = "claude-opus-5-5";
+  # Default: Claude Opus 5.6, the newest Opus (always 1M context, no suffix
+  # needed). Opus 5.6 is always-adaptive at the model level —
+  # CLAUDE_CODE_DISABLE_ADAPTIVE_THINKING is a no-op on it, as on every 5.x
+  # model. The harness ships the preference where it can hold (Opus 4.6 1M via
+  # the `opus` alias, env.nix) but defaults to the newest Opus. `model` is read
+  # once at session start; use /model to switch mid-session.
+  model = "claude-opus-5-6";
 
-  # ── Explicit model roster — one pinned ID per family, no implicit aliases. ──
+  # ── Explicit model roster — pinned IDs, no implicit aliases. ──
   # availableModels restricts the /model picker to exactly these. It is user-tier
   # here, so it filters the picker but does not constrain the Default option
   # (enforceAvailableModels is managed-settings-only and not shippable from this
-  # harness). The ANTHROPIC_DEFAULT_*_MODEL env vars below pin what each alias
-  # resolves to (env.nix) so `opus`/`sonnet`/`haiku`/`fable` land on these exact IDs.
+  # harness). The ANTHROPIC_DEFAULT_*_MODEL env vars pin what each alias
+  # resolves to (env.nix) so `opus`/`sonnet`/`haiku`/`fable` land on exact IDs.
   #
   # 1M context: applied where the model supports it AND is not already always-1M.
-  #   - claude-opus-5-5      → always 1M; no suffix needed
-  #   - claude-opus-4-6[1m]  → 1M forced via suffix
-  #   - claude-sonnet-5      → always 1M on the API; suffix is neither needed nor accepted
-  #   - claude-fable-5       → always 1M; no suffix
-  #   - claude-haiku-4-5     → 200k only, no 1M variant; no suffix
+  #   - claude-fable-5-2, claude-fable-5      → always 1M; no suffix
+  #   - claude-opus-5-6                       → always 1M; no suffix needed
+  #   - claude-opus-4-6[1m]                   → 1M forced via suffix (`opus` alias)
+  #   - claude-sonnet-5-6, claude-sonnet-5    → always 1M on the API; suffix is
+  #                                             neither needed nor accepted
+  #   - claude-haiku-5-5                      → 1M; no suffix
+  #   - claude-haiku-4-5                      → 200k only, no 1M variant; no suffix
   availableModels = [
+    "claude-fable-5-2"
     "claude-fable-5"
+    "claude-sonnet-5-6"
     "claude-sonnet-5"
-    "claude-opus-5-5"
+    "claude-opus-5-6"
     "claude-opus-4-6"
+    "claude-haiku-5-5"
     "claude-haiku-4-5"
   ];
 
   # ── Effort — the top-level key is the default for models without an entry of
   # their own (claude-opus-4-6 among them). In the user settings file Claude
   # Code ignores it for Opus 5.5 and newer models, which take their level from
-  # a modelSettings entry. An override of one does not change the other. ──
+  # a modelSettings entry; each newest-generation roster model carries one. An
+  # override of the top-level key does not change the entries. ──
   inherit effortLevel;
-  modelSettings."claude-opus-5-5" = { inherit effortLevel; };
+  modelSettings =
+    lib.genAttrs
+      [
+        "claude-fable-5-2"
+        "claude-sonnet-5-6"
+        "claude-opus-5-6"
+        "claude-haiku-5-5"
+      ]
+      (_: {
+        inherit effortLevel;
+      });
   alwaysThinkingEnabled = false;
   theme = "dark-daltonized";
   editorMode = "vim";

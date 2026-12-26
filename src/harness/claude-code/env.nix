@@ -29,15 +29,16 @@ lib.recursiveUpdate (lib.optionalAttrs (rtk != null) rtk.env) {
   # ── Pin alias → model-ID resolution explicitly (no implicit "latest"). ──
   # Each family alias resolves to exactly the ID in settings.nix's roster, with
   # 1M asserted where the model supports it and isn't already always-1M.
-  ANTHROPIC_DEFAULT_FABLE_MODEL = "claude-fable-5";
-  ANTHROPIC_DEFAULT_SONNET_MODEL = "claude-sonnet-5";
+  ANTHROPIC_DEFAULT_FABLE_MODEL = "claude-fable-5-2";
+  ANTHROPIC_DEFAULT_SONNET_MODEL = "claude-sonnet-5-6";
   ANTHROPIC_DEFAULT_OPUS_MODEL = "claude-opus-4-6[1m]";
-  ANTHROPIC_DEFAULT_HAIKU_MODEL = "claude-haiku-4-5";
+  ANTHROPIC_DEFAULT_HAIKU_MODEL = "claude-haiku-5-5";
 
   # ── Never adaptive thinking (where enforceable). ──
   # Reverts Opus 4.6 / Sonnet 4.6 to the fixed thinking budget instead of
-  # adaptive reasoning. No-op on Opus 5.5 / Fable 5 / Sonnet 5, which are
-  # always-adaptive at the model level. The harness ships the preference for
-  # sessions that select Opus 4.6 via the `opus` alias.
+  # adaptive reasoning. No-op on the 5.x models (Opus 5.6, Fable 5.2,
+  # Sonnet 5.6, Haiku 5.5 among them), which are adaptive at the model level.
+  # The harness ships the preference for sessions that select Opus 4.6 via the
+  # `opus` alias.
   CLAUDE_CODE_DISABLE_ADAPTIVE_THINKING = "1";
 }

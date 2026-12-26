@@ -203,7 +203,8 @@ in
         ${expect}
         expect jq -e '.autoCompactWindow == 1000000' ${claude-code.settingsDrv}
         expect jq -e '.idleCompaction == false' ${claude-code.settingsDrv}
-        expect jq -e '.modelSettings["claude-opus-5-5"].effortLevel == .effortLevel' ${claude-code.settingsDrv}
+        expect jq -e '.model == "claude-opus-5-6"' ${claude-code.settingsDrv}
+        expect jq -e '.modelSettings[.model].effortLevel == .effortLevel' ${claude-code.settingsDrv}
         expect jq -e 'has("env") | not' ${claude-code.settingsDrv}
         expect jq -e '.permissions.ask | index("Bash(git -C:*)")' ${claude-code.settingsDrv}
         expect jq -e '[.permissions.allow[] | select(startswith("Bash(git -C") or . == "Bash" or . == "Bash(*)" or . == "Bash(git:*)" or . == "Bash(git *)")] == []' ${claude-code.settingsDrv}
