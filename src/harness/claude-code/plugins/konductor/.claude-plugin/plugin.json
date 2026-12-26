@@ -1,6 +1,6 @@
 {
   "name": "konductor",
-  "description": "Konductor project harness: skills, agents, hooks, and MCP servers for the Konductor NixOS/QCOW2/KubeVirt development platform (Pulumi IaC, Talos, runme task pipelines, hermetic Nix devshells).",
+  "description": "Konductor project harness: skills, agents, hooks, and MCP servers for the Konductor NixOS/QCOW2/KubeVirt development platform (Pulumi IaC, Talos, k0s, runme task pipelines, QCOW2 images, tuios, terminal-browser).",
   "version": "0.1.0",
   "author": {
     "name": "BrainCraft.io",

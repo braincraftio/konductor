@@ -28,7 +28,8 @@ investigation, not remediation.
 ## Konductor-specific failure signatures
 
 - `exit 226/NAMESPACE` → a systemd user service `ReadWritePaths` dir missing at namespace setup. Fix
-  is in the qcow2 image (`*-dirs` oneshot), not live.
+  is in the qcow2 image (`services.open-sesame.userDaemons.enable` in `src/qcow2/default.nix`
+  creates the directories the user units name as writable), not live.
 - `exit 203/EXEC` → wrong binary name in a unit (nix name ≠ deb name).
 - `Service has no ExecStart=` → partial unit override shadowing the package unit.
 - VMI UID conflict → build host user leaked into the sealed image.

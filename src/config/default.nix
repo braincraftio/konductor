@@ -35,6 +35,13 @@ let
   # languages.nix depends only on pkgs and versions (no circular dependency).
   languages = import ../packages/languages.nix { inherit pkgs versions lib; };
 
+  # Repository renderer; the harness skill catalog renders its --help into
+  # the tree skills, so both read the same build.
+  tree = import ./tree {
+    inherit pkgs lib;
+    inherit (languages) rustToolchain;
+  };
+
   rtk = import ./shell/rtk.nix {
     inherit pkgs lib;
     settings = rtkSettings;
@@ -46,6 +53,7 @@ let
     inherit formatters linters languages;
     rtk = if rtkEnable then rtk else null;
     atuin = atuin.package;
+    tree = tree.package;
     inherit
       pkgs
       lib
@@ -131,10 +139,7 @@ in
   # ===========================================================================
   # CLI Tools Configuration
   # ===========================================================================
-  tree = import ./tree {
-    inherit pkgs lib;
-    inherit (languages) rustToolchain;
-  };
+  inherit tree;
 
   # ===========================================================================
   # AI Tools Configuration

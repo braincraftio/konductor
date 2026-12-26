@@ -1,6 +1,6 @@
 {
   "name": "konductor-practitioner",
-  "description": "General practitioner patterns for Nix, hermetic tooling, conventional commits, and systemd debugging. Project-agnostic skills and agents distilled from the Konductor platform but useful in any Nix/Linux codebase.",
+  "description": "General practitioner patterns for Nix, conventional commits, Rust, repository and workspace tree surveys, repository discovery, DeepWiki research, OpenCode clients, and Rex. Project-agnostic skills distilled from the Konductor platform but useful in any Nix/Linux codebase.",
   "version": "0.1.0",
   "author": {
     "name": "BrainCraft.io",

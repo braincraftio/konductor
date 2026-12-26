@@ -139,9 +139,10 @@ in
   # git-commit skill, so suppress Claude's built-in git instructions snapshot. ──
   includeGitInstructions = false;
 
-  # ── Project MCP servers — auto-approve .mcp.json servers in trusted repos.
-  # Konductor repos ship .mcp.json (deepwiki, nixos, github, gitea, kubernetes);
-  # per-server per-machine approval prompts defeat the hermetic harness. ──
+  # ── Project MCP servers — auto-approve a trusted repository's own .mcp.json
+  # servers; per-server per-machine approval prompts defeat the hermetic
+  # harness. The konductor plugin's servers (deepwiki, nixos, atuin, tuios) are
+  # plugin-scoped and load through --plugin-dir, not through this key. ──
   enableAllProjectMcpServers = true;
 
   # ── Compaction window — 1M tokens for every model. Unset, Claude Code's

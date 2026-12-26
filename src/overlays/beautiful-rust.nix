@@ -81,6 +81,13 @@ in
         # deliberately defective fixtures rather than instructions.
         cp -r skills/"$id" "$share/skills/$id"
         rm -rf "$share/skills/$id/evals"
+        # applyPatches copies GNU patch backups (*.orig) into the source; they
+        # hold the unpatched upstream text and are not part of the skill.
+        find "$share/skills/$id" -name '*.orig' -delete
+        if [ -n "$(find "$share/skills/$id" -name '*.rej' -print -quit)" ]; then
+          echo "beautiful-rust: rejected patch hunk in skills/$id" >&2
+          exit 1
+        fi
         install -Dm644 LICENSE "$share/skills/$id/LICENSE"
         install -Dm644 ${provenance} "$share/skills/$id/PROVENANCE.json"
         install -Dm644 ${contextPatch} "$share/skills/$id/beautiful-rust-project-context.patch"

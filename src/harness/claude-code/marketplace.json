@@ -12,12 +12,12 @@
     {
       "name": "konductor",
       "source": "./plugins/konductor",
-      "description": "Konductor NixOS/QCOW2/KubeVirt platform skills and agents: Pulumi IaC (preview/up, provider SDKs, pyright typechecker), Talos/KubeVirt cluster ops (talosctl, virtctl, context/UID failures), runme task pipelines (docs/ci, cwd/shell frontmatter), and QCOW2 image builds (cloud-init, systemd user services, skel provisioning). Includes read-only k8s-debugger and preview-only pulumi-engineer agents, secret-scan and nix-fmt hooks, and a Nix LSP."
+      "description": "Konductor NixOS/QCOW2/KubeVirt platform skills and agents: Pulumi IaC (preview/up, provider SDKs, pyright typechecker), Talos/KubeVirt cluster ops (talosctl, virtctl, context/UID failures), runme task pipelines (docs/ci, cwd/shell frontmatter), QCOW2 image builds (cloud-init, systemd user services, skel provisioning), k0s (services.k0s, k0sctl, version bumps), tuios pane collaboration, and terminal-browser. Includes read-only k8s-debugger and preview-only pulumi-engineer agents, secret-scan, tuios-guard and nix-fmt hooks, and a Nix LSP."
     },
     {
       "name": "konductor-practitioner",
       "source": "./plugins/konductor-practitioner",
-      "description": "Practitioner skills usable in any repository. nix-idioms: derivations, flake modules, and config generation. git-commit: conventional-commit ceremony with full-diff reading and diff-derived messages, plus a non-blocking commit guard. rust-best-practices, rust-review, rust-port: writing, reviewing, and porting idiomatic Rust (BeautifulRust). discovery, deepwiki, opencode-clients: repository survey, DeepWiki research, and OpenCode V2 client operation."
+      "description": "Practitioner skills usable in any repository. nix-idioms: derivations, flake modules, and config generation. git-commit: conventional-commit procedure with full-diff reading and diff-derived messages, plus a non-blocking commit guard. rust-best-practices, rust-review, rust-port: writing, reviewing, and porting idiomatic Rust (BeautifulRust). tree-repo, tree-workspace: repository and workspace inventory with the shipped tree. discovery, deepwiki, opencode-clients, rex: repository survey, DeepWiki research, OpenCode V2 client operation, and Rex terminal control."
     }
   ]
 }

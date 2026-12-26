@@ -17,14 +17,18 @@ tagged code blocks are tasks. The pipeline lives in `docs/ci/`.
 - Frontmatter per file is YAML: `cwd`, `shell`, `skipPrompts`, `tag`, `runme.version`.
 - `cwd` for `docs/ci/` files is `../..` (two levels up → repo root). `verify.md` uses
   `cwd: /opt/konductor` because it runs inside the VM.
-- Cross-file task calls: `runme run --direnv=true --load-env=false --filename <file> <task>`.
+- Cross-file task calls occur in two places: `README.md`'s `k9:ci:qcow2:pipeline` runs tasks from
+  the other files (`runme run --all --tag=k9:ci:pipeline:all --filename docs/ci/build.md`, then
+  named tasks), and `dev.md` runs `build.md` internal tasks for development. Other files run only
+  their own tasks.
 
-## Shell gotcha (load-bearing)
+## Shell configuration
 
-Set `shell: bash`, NOT `shell: /run/current-system/sw/bin/bash`. The NixOS absolute path does not
-exist on Pop!_OS / non-NixOS hosts; runme then falls back to a shell that strips HOME from PATH,
-corrupting PATH for child tasks (rm and other coreutils become unfindable). This bit the pipeline
-before — keep it `shell: bash`.
+The `docs/ci/` files set `shell: bash --noprofile --norc`, not
+`shell: /run/current-system/sw/bin/bash`. The NixOS absolute path does not exist on Pop!_OS and
+other non-NixOS hosts; runme then falls back to a shell whose PATH lacks the user's tool
+directories, and child tasks cannot find `rm` and other Coreutils commands. These options suppress
+Bash's profile and rc startup files. New `docs/ci/` files set the same `shell` value.
 
 ## Workflow
 
@@ -40,4 +44,6 @@ before — keep it `shell: bash`.
 
 - One concern per task, noun-verb task names.
 - No debug `echo` lines left in committed tasks (they leak into pipeline output).
-- Tasks that operate on the workspace use the shared WORKSPACE preamble; don't hardcode paths.
+- Tasks that operate on the workspace resolve paths from `WORKSPACE_ROOT` and fail unless it is
+  absolute (`[[ "${WORKSPACE_ROOT:-}" == /* ]]`, as in `build.md`, `registry.md`, `promote.md`,
+  `validate.md`); don't hardcode paths.

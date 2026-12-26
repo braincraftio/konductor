@@ -6,6 +6,7 @@ src/harness/
   skill/
     default.nix                catalog keyed by immediate directory names
     build.nix                  shared artifact construction
+    render-tree-skill.nix      tree --help rendered into the tree skill templates
     <id>/
       default.nix              scope and source directory
       SKILL.md                 native frontmatter and instructions
@@ -43,6 +44,15 @@ Package-owned definitions use the same `scope` and `directory` interface. The di
 the complete immutable upstream skill, including its `SKILL.md` and relative resources. Its
 dependency pin owns the upstream content; Konductor owns the catalog identity and delivery path. Do
 not copy upstream content into another definition or register the same capability under aliases.
+
+Generated definitions render a Konductor-owned template against a tool the harness ships.
+`tree-repo` and `tree-workspace` take `{ pkgs, tree }` and call `render-tree-skill.nix`, which
+replaces the template's single `@TREE_HELP@` line with the verbatim `tree --help` of
+`src/config/tree`. `skill/default.nix` passes each definition the subset of `{ pkgs, tree }` its
+argument pattern names.
+
+A new directory under `skill/` reaches Claude Code (by scope) and OpenCode (full catalog) with no
+further wiring.
 
 There is no recursive skill search, concatenation of independent skill catalogs, or first/last-wins
 merge. The shared builder produces one immutable directory per skill and projections of those exact

@@ -17,9 +17,11 @@
   # One atuin for shells, hooks, MCP, and the OpenCode plugin: hook writers and
   # the history database must agree on schema version (konductor.atuin.package).
   atuin ? pkgs.atuin,
+  # src/config/tree package; the tree skills render its --help verbatim.
+  tree,
 }:
 let
-  skill = import ./skill { inherit pkgs lib; };
+  skill = import ./skill { inherit pkgs lib tree; };
 in
 {
   inherit skill;

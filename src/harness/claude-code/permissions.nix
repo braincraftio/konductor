@@ -37,8 +37,9 @@
     # Safe CI inspection
     "Bash(gh run list:*)"
     "Bash(gh run view:*)"
-    # No-auth MCP queries shipped enabled by konductor
-    "mcp__deepwiki__ask_question"
+    # No-auth MCP query from the konductor plugin's deepwiki server
+    # (plugin-scoped tool name: mcp__plugin_<plugin>_<server>__<tool>)
+    "mcp__plugin_konductor_deepwiki__ask_wiki_question"
     # Read-only kubernetes MCP query
     "mcp__kubernetes__list-k8s-resources"
   ];
