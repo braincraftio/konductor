@@ -48,6 +48,10 @@ pkgs.writeShellApplication {
   text = ''
     root=$(git rev-parse --show-toplevel)
     file="$root/src/lib/versions.nix"
+    if [ ! -f "$file" ]; then
+      echo "error: $file not found; run from a Konductor checkout" >&2
+      exit 1
+    fi
     current=${current}
 
     old() { jq -er "$1" "$current"; }
@@ -107,15 +111,22 @@ pkgs.writeShellApplication {
       stage "$(old "$path.hash")" "$(sri "$sha")"
     }
 
-    # terminal-browser (matches src/overlays/terminal-browser.nix)
+    # terminal-browser (src/overlays/terminal-browser.nix). The systems are the
+    # keys of terminal-browser.hashes; tb_artifact only names each one's
+    # release tarball.
     declare -A tb_artifact=(
       [x86_64-linux]=linux-x64 [aarch64-linux]=linux-arm64
-      [aarch64-darwin]=darwin-arm64 [x86_64-darwin]=darwin-x64
+      [aarch64-darwin]=darwin-arm64
     )
     tb_version=$(github_latest_semver zenbu-labs/terminal-browser)
     echo "terminal-browser $(old '."terminal-browser".version') -> $tb_version" >&2
     stage "$(old '."terminal-browser".version')" "$tb_version"
-    for system in "''${!tb_artifact[@]}"; do
+    mapfile -t tb_systems < <(jq -r '."terminal-browser".hashes | keys[]' "$current")
+    for system in "''${tb_systems[@]}"; do
+      if [ -z "''${tb_artifact[$system]:-}" ]; then
+        echo "error: no terminal-browser release tarball name for $system" >&2
+        exit 1
+      fi
       stage "$(old ".\"terminal-browser\".hashes.\"$system\"")" "$(prefetch "https://github.com/zenbu-labs/terminal-browser/releases/download/v$tb_version/terminal-browser-''${tb_artifact[$system]}.tar.gz")"
     done
 

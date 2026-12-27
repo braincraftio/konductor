@@ -16,7 +16,8 @@
 # `version` directly; presentation is not stored here.
 #
 # nixos.channel is the release of the locked nixpkgs input (its lib/.version).
-# nixpkgs and home-manager both track master, so a lock update that crosses a
+# nixpkgs (sesameos/nightly, on nixos-unstable) and home-manager (its default
+# branch) both track the unstable release, so a lock update that crosses a
 # release changes this value; no input URL changes.
 
 {
@@ -107,74 +108,74 @@
 
   # CLI and Python SDK share a release. Wheel paths are content-addressed.
   pulumi = {
-    version = "3.270.0";
+    version = "3.283.0";
     cliHashes = {
-      x86_64-linux = "sha256-0FiZwlHLBBOpojBPIyKSGMRoUqYSVpE/NPCOvCcmYTk=";
-      aarch64-linux = "sha256-tB8ZmhYaukhDMS1M2jFDAk+m+9cyKdQUn1cqF4j4S9o=";
-      aarch64-darwin = "sha256-aIqfTFu2hcvUC4PkXCgnFctTf/Klvpf/tjZ+1vbCazQ=";
+      x86_64-linux = "sha256-S36zXs+Uke87uPYaLITyjr3vB7igTFMUD0VQ42QDkSU=";
+      aarch64-linux = "sha256-0d02Qw0ItAjUVkZR5BLQuoG1fB68nbLb/7idb6tuYJw=";
+      aarch64-darwin = "sha256-/mXLtGQbFWKILjh4zIB9OOuPZtM4nYBF/1fisHR1w1Q=";
     };
-    url = "https://files.pythonhosted.org/packages/f3/dc/5f8fa00f894774dd7fac3498cf2e969934b93906ca40bd9ac3392c339456/pulumi-3.270.0-py3-none-any.whl";
-    hash = "sha256-CRvlFb8pf2lTQ0K2SInM5AinqVQUw+2ENieqCRhcTMg=";
+    url = "https://files.pythonhosted.org/packages/7b/fc/cfeb6f5a56b872263d4adae786f8fccbbbd25fc24651b301fcf0a83ca182/pulumi-3.283.0-py3-none-any.whl";
+    hash = "sha256-gsGtxtS5rpCzh5OXdoIKHcgcvL0OzPPt0hqztK0ejy4=";
     providers = {
       kubernetes = {
-        version = "4.34.2";
+        version = "4.35.2";
         pluginHashes = {
-          x86_64-linux = "sha256-sqNHGol9jUqlxvDqKTPTY9+nK+6O1lGhYkagnj5yi7Y=";
-          aarch64-linux = "sha256-FFbB+WJMTNaMrwOSjUw01oB8vmaP2RfGIg7MCeq3DSY=";
-          aarch64-darwin = "sha256-a8IHInEYtrv/ufWh4PUqkX/WwGKW03TcJw5DVDWNqzM=";
+          x86_64-linux = "sha256-+gatIbqU+N+voDNl2YFze9IfEAWufIs2gJ38z2hpiaE=";
+          aarch64-linux = "sha256-6AKotelNlYKwvCu70syQWSWhIWI45jiVlJAcJ/NzojA=";
+          aarch64-darwin = "sha256-rnaV7EuUuS5mdrdXbmKqPmCq1Y3u8KaaoHurBS3iwM8=";
         };
-        url = "https://files.pythonhosted.org/packages/ca/e2/ce15a82298ada9df70ae39f3156ad4cba3eab32517c839f4b09703a65f6c/pulumi_kubernetes-4.34.2-py3-none-any.whl";
-        hash = "sha256-lMlLbOP6zSaTt/jnOttYnDioFX2jKJAJ246JKxTuaMs=";
+        url = "https://files.pythonhosted.org/packages/81/29/b030e2f03eec11bd867c8998404c55f3aaca88f04535ac120db3d509f166/pulumi_kubernetes-4.35.2-py3-none-any.whl";
+        hash = "sha256-SVp+HZeHDaDTkIuxS1WtX4x2xV1CqwZ4mcPUnCv6DZs=";
       };
       tls = {
-        version = "5.6.2";
+        version = "5.6.4";
         pluginHashes = {
-          x86_64-linux = "sha256-OhqvsdiuCJZVnXyRco2f/5joDgTt4PFtXmZ4G6XmdDg=";
-          aarch64-linux = "sha256-t2yrRGcxXm8uf4lRRcF7KUeCejvDLFDHRb/RAOmuqcs=";
-          aarch64-darwin = "sha256-eLOsFFXoFm9U3AvXiFxsvNTYtKNkP6pvKmbaQo/fYLQ=";
+          x86_64-linux = "sha256-0YrzqpPcbK9zFJ7I2LLC+bsuwgfILaD+Gkj4YPuUKDo=";
+          aarch64-linux = "sha256-jn/hp/tMTMgXD9fnpq0YIa3QPe0enyITekqnMPbbxPU=";
+          aarch64-darwin = "sha256-BI47KO6WFzcV58gA0BPytZH/nOVLAD92ox03cnsW4wA=";
         };
-        url = "https://files.pythonhosted.org/packages/ca/a5/20f31777bf2903c56aee6ff62c63ef5ebc80428941ec0a3187e5a4cd1909/pulumi_tls-5.6.2-py3-none-any.whl";
-        hash = "sha256-029RFPM8BxAeYiEWL3ga3Dhn5iYfPY5KLfs9cHszsyk=";
+        url = "https://files.pythonhosted.org/packages/00/cd/8ad374d2d4c3e791a4df621b9cc394e9cbf7254a434315e696293a168798/pulumi_tls-5.6.4-py3-none-any.whl";
+        hash = "sha256-+l23b9c6l8Vvn7IR1u5urU4FEUAQL+e+7cIlg8gqg1M=";
       };
       docker-build = {
-        version = "0.0.22";
+        version = "0.0.23";
         pluginHashes = {
-          x86_64-linux = "sha256-YlTYqi7R1fHC6p1TWGZjRSUQxMh1rxdzladxnCo8Sus=";
-          aarch64-linux = "sha256-uEyFM0HY0Ypju4q+F5J/VfxL5ov24qrElXYo7hnzdrw=";
-          aarch64-darwin = "sha256-3mo10TKG5Jo0tm0GfNI3UK5XisSnEbNPlm/XpPG/aVg=";
+          x86_64-linux = "sha256-6WEUi/ZTC357dfxAM1QmINOWeeUALgbIPEjJqtnLwgo=";
+          aarch64-linux = "sha256-B5wfP+5W8TE8CojKQ6eq5xm0VSDb6dBzicuh76bQMv4=";
+          aarch64-darwin = "sha256-VYs9QkCWWS23aFcFQOwFECXaA9MF4yMtjqIi2vI5ceE=";
         };
-        url = "https://files.pythonhosted.org/packages/a0/8b/18189686ad8cdfc57d3571bcdbdc8490dad0b3a0e5ec401cb62db784b83f/pulumi_docker_build-0.0.22-py3-none-any.whl";
-        hash = "sha256-RuXwiFSyI+ExJylyodooOFMPnHJxyhZStCFrUa2P8a8=";
+        url = "https://files.pythonhosted.org/packages/cc/68/e11b40a8f2f976d9aa972fcd1721e08df96852c8097c1a0551aafe907a83/pulumi_docker_build-0.0.23-py3-none-any.whl";
+        hash = "sha256-Eoft8hl5Cuds7syvzmqJFIoMJXBs/Qqk0XynDELSGL4=";
       };
       cloudflare = {
-        version = "6.22.1";
+        version = "6.25.0";
         pluginHashes = {
-          x86_64-linux = "sha256-IqE4wrYbvJx8egxgH2zTls4zcw5yc3Ol+QYjq08/Osk=";
-          aarch64-linux = "sha256-ScQROF3WYGPxtBc7da4wBQPQNaUFpKxLQgJT950NJhU=";
-          aarch64-darwin = "sha256-FpaVoJMKMBJZBx4YrEouwPDnB63zYAz5kWc2S7y22mk=";
+          x86_64-linux = "sha256-dFSniP2g8dJp0A0SSWA6coxq9Z/gcHxeidpP5x1y2Yw=";
+          aarch64-linux = "sha256-kp11kQ0o9wZt+fjL2myZdAU5NRgeXt3pRAkp+YBpEkY=";
+          aarch64-darwin = "sha256-pg96tzXyaCjpiqn+5loVJhf5esdujtbnk6OTpdWXSmc=";
         };
-        url = "https://files.pythonhosted.org/packages/2b/6e/bf1ba64a12c742c9bf957d6e0d3a2f2fa7038d6dc5bf0362cb43bc9efcac/pulumi_cloudflare-6.22.1-py3-none-any.whl";
-        hash = "sha256-pF9r/vwHIZH839y9sUe0hSybco4coIh+2l5HcgqwyzE=";
+        url = "https://files.pythonhosted.org/packages/2d/ee/d3aed87f469954a67db2f20acb06794dc99cec9a088282da1c8d82d5f497/pulumi_cloudflare-6.25.0-py3-none-any.whl";
+        hash = "sha256-IAAbUhIiEPA57j/RuFrDsyrUD7lbVdjYgOGGjSEyVbY=";
       };
       random = {
-        version = "4.21.4";
+        version = "4.21.7";
         pluginHashes = {
-          x86_64-linux = "sha256-cpcWmGzzTy5ifJMMQdttyb/uYkN/lXPi2hmLQt+gH/U=";
-          aarch64-linux = "sha256-4tTWxILO5eI998OWn6xEzsDKCtXrI2ZQs9aPVYpvQno=";
-          aarch64-darwin = "sha256-TME9u1u+l7UufAql33JXc/Y4FVqaEeGZ3cVcZ5jN/Sg=";
+          x86_64-linux = "sha256-ZKXYYxH0MW1QNpBOPRyP1M/YyKlxPPnpf+ViWuu1R8Q=";
+          aarch64-linux = "sha256-hTYeLbRXto29lFQN+8cZPfAxVFIP8wMnPVbz7nvi00I=";
+          aarch64-darwin = "sha256-L5BlIFZna9hjMIqUCC7/+45jjmrgHp8rwM7Co5jJQ68=";
         };
-        url = "https://files.pythonhosted.org/packages/b8/a1/cca989317c4c1826a10ae9e7d55301d34e0bc67dc8d7e41b0fe72f62ee41/pulumi_random-4.21.4-py3-none-any.whl";
-        hash = "sha256-vRvELEiaSewKwJkQ+G8DCFjX6I8x0P+BrkQlpsZc704=";
+        url = "https://files.pythonhosted.org/packages/df/27/cc14271691c8f9879240b593970ec84d833e445a259a1bdba25c0a5b0cec/pulumi_random-4.21.7-py3-none-any.whl";
+        hash = "sha256-2+FEiK1i6x03HSiiRSrQplRIiW981fcizZRcp5kCAew=";
       };
       aws = {
-        version = "7.51.1";
+        version = "7.58.0";
         pluginHashes = {
-          x86_64-linux = "sha256-H7nLM2gIXFE45Aa1+VDoko4p1RRFNAcT01frYTJuZzE=";
-          aarch64-linux = "sha256-ipBq+RhDw6qoUcoJxT7coHk10i9LA/m4mULm3+IIJKU=";
-          aarch64-darwin = "sha256-ADhU/Lckwp3Qw1wchljAFyKUrvIy39NvXn9nV2vAqhU=";
+          x86_64-linux = "sha256-xCN5eQcEjg70JBFkIfc6JXYMBZylAruSGYw5Wl2CFNE=";
+          aarch64-linux = "sha256-UaVWAYyQB8GND6XXC+BnwLQGGKf73IV8AJDnDOrjgc0=";
+          aarch64-darwin = "sha256-z4YKrF62bDqpbp0+kzNjNJebG+GadugT07L5x1+qk7c=";
         };
-        url = "https://files.pythonhosted.org/packages/7e/78/cb68421d21468c6a8038dc72535f41ef201e35cdb11a0f5d380698f5ecb8/pulumi_aws-7.51.1-py3-none-any.whl";
-        hash = "sha256-v/x/ts41LpAZMCSYVxeZp3H3qEI0sZ/4sXEKYlCzECQ=";
+        url = "https://files.pythonhosted.org/packages/8d/3c/7c29176981f070eb37f3b5e13ebe5c65c68354589ee939be2afe34064c7b/pulumi_aws-7.58.0-py3-none-any.whl";
+        hash = "sha256-w6O6cwY3gYtYwwSRPx4tG96mUIv/1wHeLvygUD03YB0=";
       };
     };
   };
@@ -208,8 +209,8 @@
   # must equal the packaged pkgs.starship.version; evaluation fails on drift.
   # Refresh with: nix run .#update-artifacts
   starship-schema = {
-    version = "1.28.0";
-    hash = "sha256-19gwGvm559TeFLgz0fhIlYnPoHYqmYOSMr/GnRuUr1E=";
+    version = "1.28.1";
+    hash = "sha256-21csCyVUCgpgFSAGe73R6WeY9oba08FFO/P0tfiAEO4=";
   };
 
   # Python type checker wheel, consumed by src/packages/pulumi.nix.

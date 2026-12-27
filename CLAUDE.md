@@ -125,8 +125,8 @@ base (default)
 ### Dependency chain
 
 ```text
-usrbinkat/nixpkgs gssproxy-package-and-module    patch stack on nixpkgs master (27.05)
-  ↑ nixpkgs input; home-manager tracks master
+sesameos/nixpkgs sesameos/nightly    patch stack on nixos-unstable (27.05); FORK.md
+  ↑ nixpkgs input; home-manager tracks its default branch
 flake.nix
   ↑ consumed by
 downstream flakes (konductor.url = github:braincraftio/konductor)

@@ -8,14 +8,14 @@
   # ===========================================================================
   # Flake Inputs
   # ===========================================================================
-  # nixpkgs and home-manager track master together. The release of the locked
-  # nixpkgs is recorded as nixos.channel in src/lib/versions.nix.
+  # nixpkgs and home-manager track the unstable release together. The release of
+  # the locked nixpkgs is recorded as nixos.channel in src/lib/versions.nix.
   # ===========================================================================
   inputs = {
-    # usrbinkat fork of nixpkgs master: a patch stack (gssproxy daemon package,
-    # nixos/gssproxy module and test, lesscpy, freeipa, rtk withEngine) rebased
-    # onto upstream master. home-manager tracks master to match.
-    nixpkgs.url = "github:usrbinkat/nixpkgs/gssproxy-package-and-module";
+    # SesameOS fork of nixpkgs on upstream nixos-unstable, published as
+    # sesameos/nightly; branches, tags and carry: FORK.md in sesameos/nixpkgs.
+    # home-manager tracks its default branch to match the unstable release.
+    nixpkgs.url = "github:sesameos/nixpkgs/sesameos/nightly";
     nixpkgs-unstable.follows = "nixpkgs";
 
     # steel for aarch64-linux only (src/overlays/steel.nix): the nixpkgs
@@ -45,7 +45,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Tracks master to match nixpkgs fork base
+    # Default branch, matching the nixpkgs fork's unstable release
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";

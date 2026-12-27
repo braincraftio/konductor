@@ -1153,20 +1153,11 @@ temporary Nix expression or local path is needed.
 
 ### nixpkgs Fork
 
-The flake consumes `github:usrbinkat/nixpkgs/gssproxy-package-and-module`, a patch stack rebased
-onto nixpkgs master (27.05 development line). home-manager tracks master to match. The stack
-carries:
-
-- maintainer entry for usrbinkat
-- gssproxy daemon build at 0.9.2 (GSSAPI credential proxy for NFS krb5p: systemd unit, config
-  directories, proxymech) over upstream's client-library package
-- `nixos/gssproxy` module with an S4U2Proxy NFSv4 integration test (`nixosTests.nfs4.gssproxy`)
-- lesscpy 0.15.1 to 0.15.2 (no pkg_resources on Python 3.14), CLI version from package metadata
-- freeipa: no dead pkg_resources sed or makeapi/makeaci shebang patching
-- rtk `withEngine` (default false: Apache-2.0 build; true adds the BUSL-1.1 engine, unfree)
-
-Each rebase drops commits upstream has absorbed (`git cherry -v origin/master`). When the stack is
-empty, switch to `github:NixOS/nixpkgs/master`.
+The flake consumes `github:sesameos/nixpkgs/sesameos/nightly`, the SesameOS fork: a patch stack on
+upstream `nixos-unstable` (27.05 development line). home-manager tracks its default branch to match.
+[`FORK.md`](https://github.com/sesameos/nixpkgs/blob/sesameos/nightly/FORK.md) in that repository is
+the single record of the branches, tags, verification gate, carry inventory and superseded log; a
+konductor lock update (`nix flake update nixpkgs`) adopts its newest nightly.
 
 ### Flake Source Metadata
 

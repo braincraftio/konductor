@@ -586,16 +586,16 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1797786402,
-        "narHash": "sha256-czQw3K0sBcL+2qghis2/Sg9dwkfbv/+HdRIfTMVmBRQ=",
-        "owner": "usrbinkat",
+        "lastModified": 1798328905,
+        "narHash": "sha256-g1k5179rJ1nOGi4RKibJBaohBMg5K0+M5I8jEbaCzwQ=",
+        "owner": "sesameos",
         "repo": "nixpkgs",
-        "rev": "7236a4b36ff720e3090632afb18e11a4914feb63",
+        "rev": "c8f3959735ebaa4ca05c5c3e0df67ab867501a11",
         "type": "github"
       },
       "original": {
-        "owner": "usrbinkat",
-        "ref": "gssproxy-package-and-module",
+        "owner": "sesameos",
+        "ref": "sesameos/nightly",
         "repo": "nixpkgs",
         "type": "github"
       }
