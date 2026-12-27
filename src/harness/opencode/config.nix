@@ -8,6 +8,7 @@
   pkgs,
   lib,
   atuin,
+  tuios,
   formatters,
   linters,
   languages,
@@ -110,6 +111,17 @@
             command = [
               (lib.getExe atuin)
               "mcp"
+            ];
+          };
+          # The entry `tuios integration install opencode --mcp` writes;
+          # checks.tuios-integrations fails when tuios expects another one.
+          tuios = {
+            type = "local";
+            command = [
+              (lib.getExe tuios)
+              "mcp"
+              "--integration"
+              "1"
             ];
           };
         };

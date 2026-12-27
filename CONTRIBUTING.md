@@ -166,7 +166,7 @@ All pinned versions live in `src/lib/versions.nix`:
 {
   nixos = { channel = "27.05"; stateVersion = "26.05"; };
   languages = {
-    python.version = "3.13";
+    python.version = "3.14";
     go.version = "1.27";
     node.version = "26";
     rust.version = "1.99.1";

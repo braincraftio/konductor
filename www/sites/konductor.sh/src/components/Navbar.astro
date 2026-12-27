@@ -33,16 +33,12 @@ const navLinks = [
     <!-- Desktop Nav -->
     <nav class='hidden md:flex items-center gap-8'>
       <div class='flex items-center gap-6 border-r border-border-subtle pr-6 mr-2'>
-        {
-          navLinks.map((link) => (
-            <a
-              href={link.href}
-              class='text-sm font-medium text-text-secondary hover:text-brand-primary transition-colors hover:-translate-y-0.5 transform duration-200'
-            >
-              {link.name}
-            </a>
-          ))
-        }
+        {navLinks.map((link) => <a
+          href={link.href}
+          class='text-sm font-medium text-text-secondary hover:text-brand-primary transition-colors hover:-translate-y-0.5 transform duration-200'
+        >
+          {link.name}
+        </a>)}
       </div>
 
       <div class='flex items-center gap-4'>
@@ -105,7 +101,8 @@ const navLinks = [
           stroke-linecap='round'
           stroke-linejoin='round'
           stroke-width='2'
-          d='M4 6h16M4 12h16M4 18h16'></path>
+          d='M4 6h16M4 12h16M4 18h16'
+        ></path>
       </svg>
       <svg
         id='icon-close'
@@ -118,7 +115,8 @@ const navLinks = [
           stroke-linecap='round'
           stroke-linejoin='round'
           stroke-width='2'
-          d='M6 18L18 6M6 6l12 12'></path>
+          d='M6 18L18 6M6 6l12 12'
+        ></path>
       </svg>
     </button>
   </div>
@@ -129,16 +127,12 @@ const navLinks = [
     class='hidden md:hidden absolute top-full left-0 right-0 bg-surface-paper border-b border-border-subtle shadow-xl p-6 space-y-6'
   >
     <div class='flex flex-col gap-4'>
-      {
-        navLinks.map((link) => (
-          <a
-            href={link.href}
-            class='text-base font-medium text-text-primary hover:text-brand-primary py-2 border-b border-border-subtle/50'
-          >
-            {link.name}
-          </a>
-        ))
-      }
+      {navLinks.map((link) => <a
+        href={link.href}
+        class='text-base font-medium text-text-primary hover:text-brand-primary py-2 border-b border-border-subtle/50'
+      >
+        {link.name}
+      </a>)}
     </div>
     <div class='flex flex-col gap-3 pt-2'>
       <span class='text-xs font-bold text-text-tertiary uppercase tracking-widest'>Ecosystem</span>

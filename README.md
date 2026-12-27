@@ -284,7 +284,7 @@ Each shell extends the base using `overrideAttrs`:
 
 ```text
 base (default)
-  ├── python    base + Python 3.13 + uv + ruff + mypy
+  ├── python    base + Python 3.14 + uv + ruff + mypy
   ├── go        base + Go 1.27 + gopls + delve
   ├── node      base + Node 26 + pnpm + biome
   ├── rust      base + Rust 1.99.1 + cargo + clippy
@@ -301,7 +301,7 @@ The devshell banner shows the active commit and all pinned versions:
 <!-- sync-versions:begin banner -->
 
 ```text
-konductor-ab21b11: py3.13 go1.27 node26 rust1.99.1 k0s1.36
+konductor-ab21b11: py3.14 go1.27 node26 rust1.99.1 k0s1.36
 ```
 
 <!-- sync-versions:end banner -->
@@ -321,8 +321,9 @@ overlay's stable releases.
 ### Python Shell
 
 Python development environment. The interpreter series is `languages.python.version` in
-`src/lib/versions.nix`, not the nixpkgs `python3` default, which moves with the channel. This pin
-ensures the same Python version across all konductor surfaces regardless of channel.
+`src/lib/versions.nix`, the same on all konductor surfaces. It is the locked nixpkgs' `python3`
+default, the series whose whole package set cache.nixos.org serves; any other series compiles most
+of the environment from source. `checks.python-series` fails when a lock update moves the default.
 
 Language packages (added by the `python` shell): Python, uv, poetry, pipx, pip, ipython, pytest,
 cryptography
@@ -1105,7 +1106,7 @@ All versions centralized in `src/lib/versions.nix`:
 {
   nixos = { channel = "27.05"; stateVersion = "26.05"; };
   languages = {
-    python.version = "3.13";
+    python.version = "3.14";
     go.version = "1.27";
     node.version = "26";
     rust.version = "1.99.1";
@@ -1328,7 +1329,7 @@ devShells = forAllSystems (system: {
 
 ```nix
 languages = {
-  python.version = "3.13";
+  python.version = "3.14";
   go.version = "1.27";
   node.version = "26";
   rust.version = "1.99.1";
@@ -1344,7 +1345,7 @@ Changing a version here propagates to all devshells, containers, VMs, and module
 <!-- sync-versions:begin overlay-attrs -->
 
 ```text
-python "3.13" -> python313       go "1.27" -> go_1_27
+python "3.14" -> python314       go "1.27" -> go_1_27
 node   "26"   -> nodejs_26       k0s "1.36" -> k0s_1_36
 rust   "1.99.1" -> rust-bin.stable."1.99.1"
 ```

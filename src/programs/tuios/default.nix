@@ -23,7 +23,8 @@
   pkgs,
   lib,
   tuiosLib,
-  ...
+  # src/config: the harness adapters whose store paths tuios judges.
+  config,
 }:
 
 let
@@ -110,6 +111,20 @@ let
       session = "k9";
     };
     daemon.window_size = "latest";
+    # Where the harness adapters deliver tuios's integration. `tuios
+    # integration status`, `doctor agents` and the daemon read these as
+    # installed, so none asks for `tuios integration install`, which would
+    # write a second copy under HOME.
+    agents.integrations = {
+      claude-code = {
+        settings = [ "${config.claude-code.settingsDrv}" ];
+        mcp = [ "${config.claude-code.konductorPlugin}/.mcp.json" ];
+      };
+      opencode = {
+        plugins = [ "${config.opencode.tuiosPlugin}" ];
+        mcp = [ "${config.opencode.configDrv}" ];
+      };
+    };
     dock = {
       left = [
         "mode"

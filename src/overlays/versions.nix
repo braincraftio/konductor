@@ -5,7 +5,7 @@
 # packages. Attribute names come from src/lib/version-attrs.nix; consumers
 # select through pkgs.konductor.* and never build attribute names themselves:
 # sync-versions:begin overlay-attrs
-#   python "3.13" -> python313       go "1.27" -> go_1_27
+#   python "3.14" -> python314       go "1.27" -> go_1_27
 #   node   "26"   -> nodejs_26       k0s "1.36" -> k0s_1_36
 #   rust   "1.99.1" -> rust-bin.stable."1.99.1"
 # sync-versions:end overlay-attrs

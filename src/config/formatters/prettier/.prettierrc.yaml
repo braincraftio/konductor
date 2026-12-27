@@ -68,6 +68,14 @@ overrides:
       singleQuote: false
       printWidth: 120
 
+  # Astro: the whitespace the site's compiler collapses. www/sites/konductor.sh
+  # is on Astro 6, whose compressHTML default is "html"; the plugin assumes
+  # Astro 7's "jsx", which moves text after a link to a new line and so adds a
+  # space to the page. Remove this when the site moves to Astro 7.
+  - files: ["*.astro"]
+    options:
+      astroCompressHTML: html
+
   # GitHub Actions
   - files: [.github/workflows/*.yml, .github/workflows/*.yaml]
     options:

@@ -472,6 +472,36 @@
                     ${cc.konductorPlugin}/.mcp.json
                   touch $out
                 '';
+            # The configured tuios finds both harness integrations where
+            # Konductor delivers them, in the store, through the
+            # [agents.integrations] tables of its nix.toml: nothing is written
+            # under HOME. OpenCode's CLI configuration loads the same plugin
+            # directory tuios judged.
+            tuios-integrations =
+              let
+                inherit (konductorConfig) opencode;
+                tuiosExe = lib.getExe pkgs.tuios;
+              in
+              pkgs.runCommand "check-tuios-integrations"
+                {
+                  nativeBuildInputs = programs.tuios.packages ++ [ pkgs.jq ];
+                  meta.timeout = 60;
+                }
+                ''
+                  export HOME="$TMPDIR" XDG_CONFIG_HOME="$TMPDIR/config" XDG_STATE_HOME="$TMPDIR/state"
+                  for harness in opencode claude-code; do
+                    tuios integration status "$harness" --command ${tuiosExe} --json > "$harness"
+                    cat "$harness"
+                    jq -e '.[0].installed and .[0].current and .[0].declared' "$harness"
+                    jq -e '.[0].mcp.installed and .[0].mcp.current' "$harness"
+                  done
+                  plugin=$(jq -er '.[0].path' opencode)
+                  plugin=''${plugin%.js}
+                  test -f "$plugin/tui.js"
+                  jq -e --arg p "$plugin" 'any(.plugins[]; .package == $p)' ${opencode.tuiDrv}
+                  jq -e '.exports["./tui"] == "./tui.js"' "$plugin/package.json"
+                  touch $out
+                '';
             # The binary starts, both terminfo names resolve from the
             # package, and the generated completions name the command. The
             # vendor flake's own checks cover the ELF patching.
@@ -651,6 +681,21 @@
               ${lib.getExe syncVersions.run} --check --root ${./.}
               touch $out
             '';
+            # versions.nix names the locked nixpkgs' default Python series, the
+            # one cache.nixos.org serves in full; another compiles from source.
+            python-series =
+              let
+                pinned = versions.languages.python.version;
+                default = pkgs.python3.pythonVersion;
+              in
+              pkgs.runCommand "check-python-series" { } ''
+                if [ ${pinned} != ${default} ]; then
+                  echo "languages.python.version is ${pinned}; the locked nixpkgs default is ${default}" >&2
+                  echo "update src/lib/versions.nix, then run nix run .#sync-versions" >&2
+                  exit 1
+                fi
+                touch $out
+              '';
             # Keep repository formatting aligned with the packaged shfmt defaults.
             editorconfig =
               let

@@ -170,7 +170,7 @@ number_threshold = 1
 # ===========================================================================
 # DISABLED - Slow-Churn Noise (not actionable)
 # ===========================================================================
-# Language versions: py3.13, go1.24, node22 rarely change
+# Language versions (src/lib/versions.nix) rarely change
 # Showing them constantly provides no decision-making value
 
 [python]

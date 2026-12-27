@@ -48,6 +48,23 @@ jobs:
           ref: ${{ inputs.ref || github.ref }}
           persist-credentials: false
 
+      # The macOS image leaves too little disk for this closure: pulumi-bin
+      # unpacks every provider plugin and fails with ENOSPC. The builds take
+      # their Apple SDK from the Nix store, so the image's Android SDK and every
+      # Xcode except the selected one are unused.
+      - name: Free disk space
+        if: endsWith(matrix.system, '-darwin')
+        run: |
+          df -h /
+          selected=$(realpath "$(xcode-select -p)/../..")
+          for app in /Applications/Xcode*.app; do
+            if [[ ! -L "$app" && "$app" != "$selected" ]]; then
+              sudo rm -rf "$app"
+            fi
+          done
+          rm -rf "$HOME/Library/Android/sdk"
+          df -h /
+
       # Unreviewed builds pull only; push and release builds push to both caches.
       - uses: ./.github/actions/setup-nix
         with:
@@ -59,32 +76,8 @@ jobs:
       - name: Flake structure
         run: nix flake show --no-update-lock-file --accept-flake-config
 
-      # biome links with fat LTO (~8-10 GB per target, nixpkgs
-      # pkgs/by-name/bi/biome/package.nix). The locked nixpkgs fork has no
-      # cache.nixos.org substitute, so it builds from source, and rustc was
-      # killed on the aarch64-linux runner even with the build running alone.
-      # Every linux runner gets the same swap, so a build that has no
-      # substitute runs with the same memory headroom on each architecture.
-      # Swap gives the links headroom without changing the derivations, so
-      # store paths stay identical to the devshell's and push builds cache
-      # them.
-      - name: Add swap
-        if: endsWith(matrix.system, '-linux')
-        run: |
-          free -h
-          sudo fallocate -l 16G /konductor.swap
-          sudo chmod 600 /konductor.swap
-          sudo mkswap /konductor.swap
-          sudo swapon /konductor.swap
-          free -h
-
-      - name: Build biome
-        env:
-          SYSTEM: ${{ matrix.system }}
-        run: nix build --no-link --no-update-lock-file --accept-flake-config --max-jobs 1 -L ".#packages.$SYSTEM.biome"
-
       - name: Flake checks
-        run: nix flake check --no-update-lock-file --accept-flake-config -L
+        run: nix flake check --no-update-lock-file --keep-going --accept-flake-config -L
 
       - name: Build maintained packages
         env:

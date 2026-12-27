@@ -64,7 +64,8 @@ const nextDoc = currentIndex < flatDocs.length - 1 ? flatDocs[currentIndex + 1] 
           <div class='flex items-center gap-2'>
             <a
               href={href('/manual/getting-started/introduction')}
-              class='hover:text-text-primary transition-colors'>Manual</a
+              class='hover:text-text-primary transition-colors'
+              >Manual</a
             >
             <span>/</span>
             <span class='text-text-secondary'>{entry.data.section}</span>
@@ -113,69 +114,71 @@ const nextDoc = currentIndex < flatDocs.length - 1 ? flatDocs[currentIndex + 1] 
         <div
           class='mt-20 pt-8 border-t border-border-default grid grid-cols-1 md:grid-cols-2 gap-6'
         >
-          {
-            prevDoc ? (
-              <a
-                href={href(`/manual/${prevDoc.id}`)}
-                class='group block p-6 rounded-xl border border-border-default hover:border-brand-primary/40 hover:bg-surface-subtle/50 transition-all duration-300'
+          {prevDoc ? (
+            <a
+              href={href(`/manual/${prevDoc.id}`)}
+              class='group block p-6 rounded-xl border border-border-default hover:border-brand-primary/40 hover:bg-surface-subtle/50 transition-all duration-300'
+            >
+              <span
+                class='text-xs font-bold text-text-tertiary uppercase tracking-widest group-hover:text-brand-primary mb-2 block transition-colors'
               >
-                <span class='text-xs font-bold text-text-tertiary uppercase tracking-widest group-hover:text-brand-primary mb-2 block transition-colors'>
-                  Previous
+                Previous
+              </span>
+              <div class='flex items-center gap-2'>
+                <svg
+                  class='w-4 h-4 text-text-tertiary group-hover:text-brand-primary transition-transform group-hover:-translate-x-1'
+                  fill='none'
+                  viewBox='0 0 24 24'
+                  stroke='currentColor'
+                >
+                  <path
+                    stroke-linecap='round'
+                    stroke-linejoin='round'
+                    stroke-width='2'
+                    d='M15 19l-7-7 7-7'
+                  />
+                </svg>
+                <span
+                  class='text-lg font-semibold text-text-primary group-hover:text-brand-primary transition-colors'
+                >
+                  {prevDoc.data.title}
                 </span>
-                <div class='flex items-center gap-2'>
-                  <svg
-                    class='w-4 h-4 text-text-tertiary group-hover:text-brand-primary transition-transform group-hover:-translate-x-1'
-                    fill='none'
-                    viewBox='0 0 24 24'
-                    stroke='currentColor'
-                  >
-                    <path
-                      stroke-linecap='round'
-                      stroke-linejoin='round'
-                      stroke-width='2'
-                      d='M15 19l-7-7 7-7'
-                    />
-                  </svg>
-                  <span class='text-lg font-semibold text-text-primary group-hover:text-brand-primary transition-colors'>
-                    {prevDoc.data.title}
-                  </span>
-                </div>
-              </a>
-            ) : (
-              <div /> /* Spacer */
-            )
-          }
+              </div>
+            </a>
+          ) : (
+            <div /> /* Spacer */
+          )}
 
-          {
-            nextDoc && (
-              <a
-                href={href(`/manual/${nextDoc.id}`)}
-                class='group block p-6 rounded-xl border border-border-default hover:border-brand-primary/40 hover:bg-surface-subtle/50 transition-all duration-300 text-right'
+          {nextDoc && <a
+            href={href(`/manual/${nextDoc.id}`)}
+            class='group block p-6 rounded-xl border border-border-default hover:border-brand-primary/40 hover:bg-surface-subtle/50 transition-all duration-300 text-right'
+          >
+            <span
+              class='text-xs font-bold text-text-tertiary uppercase tracking-widest group-hover:text-brand-primary mb-2 block transition-colors'
+            >
+              Next
+            </span>
+            <div class='flex items-center justify-end gap-2'>
+              <span
+                class='text-lg font-semibold text-text-primary group-hover:text-brand-primary transition-colors'
               >
-                <span class='text-xs font-bold text-text-tertiary uppercase tracking-widest group-hover:text-brand-primary mb-2 block transition-colors'>
-                  Next
-                </span>
-                <div class='flex items-center justify-end gap-2'>
-                  <span class='text-lg font-semibold text-text-primary group-hover:text-brand-primary transition-colors'>
-                    {nextDoc.data.title}
-                  </span>
-                  <svg
-                    class='w-4 h-4 text-text-tertiary group-hover:text-brand-primary transition-transform group-hover:translate-x-1'
-                    fill='none'
-                    viewBox='0 0 24 24'
-                    stroke='currentColor'
-                  >
-                    <path
-                      stroke-linecap='round'
-                      stroke-linejoin='round'
-                      stroke-width='2'
-                      d='M9 5l7 7-7 7'
-                    />
-                  </svg>
-                </div>
-              </a>
-            )
-          }
+                {nextDoc.data.title}
+              </span>
+              <svg
+                class='w-4 h-4 text-text-tertiary group-hover:text-brand-primary transition-transform group-hover:translate-x-1'
+                fill='none'
+                viewBox='0 0 24 24'
+                stroke='currentColor'
+              >
+                <path
+                  stroke-linecap='round'
+                  stroke-linejoin='round'
+                  stroke-width='2'
+                  d='M9 5l7 7-7 7'
+                />
+              </svg>
+            </div>
+          </a>}
         </div>
       </div>
     </main>

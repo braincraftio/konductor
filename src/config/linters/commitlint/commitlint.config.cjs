@@ -1,6 +1,11 @@
 // Commitlint configuration aligned with semantic-release
 const config = {
   extends: ["@commitlint/config-conventional"],
+  // Dependabot writes its own message bodies: update links longer than
+  // body-max-line-length allows, with no setting to wrap them. The subject's
+  // type and scope come from .github/dependabot.yml. Matched on the trailer
+  // Dependabot signs with, so every other commit keeps the full rules.
+  ignores: [(message) => /^Signed-off-by: dependabot\[bot\] <support@github\.com>$/m.test(message)],
   rules: {
     // Align with release.config.mjs configuration
     "type-enum": [
