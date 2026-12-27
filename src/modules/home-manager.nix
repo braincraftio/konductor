@@ -225,6 +225,13 @@ in
     # sees the same Konductor environment and profile PATH as an interactive
     # shell. ExecStart is the wrapped opencode (packages.opencode), which also
     # exports OPENCODE_CONFIG and the harness variables itself.
+    #
+    # An open client starts its own server as soon as the registration is gone,
+    # which includes every restart of this unit. `serve --service` exits 0 when
+    # it finds a registered server, so without the stop the unit would restart
+    # forever beside a server running the client's version and environment. The
+    # stop ends that server and its persistent terminals; it is a no-op when
+    # none is registered. If a client wins the port again, Restart repeats it.
     systemd.user.services.opencode = lib.mkIf cfg.opencode.service.enable {
       Unit = {
         Description = "OpenCode background service (opencode serve --service)";
@@ -242,6 +249,7 @@ in
               . "${config.home.profileDirectory}/etc/profile.d/hm-session-vars.sh"
               set -u
               export PATH="${config.home.profileDirectory}/bin''${PATH:+:''${PATH}}"
+              ${lib.getExe packages.opencode} service stop
               exec ${
                 lib.escapeShellArgs (
                   [

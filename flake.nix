@@ -603,6 +603,14 @@
             konductor = self;
           };
 
+          # The OpenCode background service replaces a server a client started
+          # while the unit was down (src/checks/opencode-service.nix).
+          opencodeServiceChecks = import ./src/checks/opencode-service.nix {
+            inherit pkgs lib;
+            inherit (inputs) home-manager;
+            konductor = self;
+          };
+
           # Version blocks in docs and crate manifests (src/apps/sync-versions.nix):
           # apps.sync-versions rewrites them, checks.versions-sync gates drift.
           syncVersions = import ./src/apps/sync-versions.nix { inherit pkgs versions; };
@@ -717,6 +725,7 @@
             lintChecks
             rustChecks
             claudeCodeChecks
+            opencodeServiceChecks
             syncVersions
             ;
         }
@@ -825,6 +834,7 @@
         // sb.lintChecks
         // sb.rustChecks
         // sb.claudeCodeChecks
+        // sb.opencodeServiceChecks
         // {
           inherit (sb) bundleCheck;
         }
