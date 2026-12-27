@@ -1,0 +1,22 @@
+name: Free disk space
+description: >
+  Remove the macOS image's unused SDKs before a build whose closure exceeds
+  the free disk: every Xcode except the selected one, and the Android SDK.
+  Builds take their Apple SDK from the Nix store. macOS runners only.
+
+runs:
+  using: composite
+  steps:
+    # pulumi-bin unpacks every provider plugin and fails with ENOSPC without it.
+    - name: Remove unused SDKs
+      shell: bash
+      run: |
+        df -h /
+        selected=$(realpath "$(xcode-select -p)/../..")
+        for app in /Applications/Xcode*.app; do
+          if [[ ! -L "$app" && "$app" != "$selected" ]]; then
+            sudo rm -rf "$app"
+          fi
+        done
+        rm -rf "$HOME/Library/Android/sdk"
+        df -h /

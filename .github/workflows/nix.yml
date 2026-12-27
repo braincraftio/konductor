@@ -48,22 +48,8 @@ jobs:
           ref: ${{ inputs.ref || github.ref }}
           persist-credentials: false
 
-      # The macOS image leaves too little disk for this closure: pulumi-bin
-      # unpacks every provider plugin and fails with ENOSPC. The builds take
-      # their Apple SDK from the Nix store, so the image's Android SDK and every
-      # Xcode except the selected one are unused.
-      - name: Free disk space
+      - uses: ./.github/actions/free-disk-space
         if: endsWith(matrix.system, '-darwin')
-        run: |
-          df -h /
-          selected=$(realpath "$(xcode-select -p)/../..")
-          for app in /Applications/Xcode*.app; do
-            if [[ ! -L "$app" && "$app" != "$selected" ]]; then
-              sudo rm -rf "$app"
-            fi
-          done
-          rm -rf "$HOME/Library/Android/sdk"
-          df -h /
 
       # Unreviewed builds pull only; push and release builds push to both caches.
       - uses: ./.github/actions/setup-nix

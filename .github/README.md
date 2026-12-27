@@ -70,6 +70,7 @@ variable `FLAKEHUB_PUBLISH` is `true`
 
 | Action                  | Responsibility                                             |
 | ----------------------- | ---------------------------------------------------------- |
+| `free-disk-space`       | Remove unused SDKs from macOS runners                      |
 | `setup-nix`             | Determinate installation, Cachix, optional FlakeHub Cache  |
 | `setup-devshell`        | `nix profile install .#ci` onto `PATH` (after `setup-nix`) |
 | `upload-artifact`       | Single pinned `actions/upload-artifact`                    |
