@@ -586,11 +586,11 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1798328905,
-        "narHash": "sha256-g1k5179rJ1nOGi4RKibJBaohBMg5K0+M5I8jEbaCzwQ=",
+        "lastModified": 1798392502,
+        "narHash": "sha256-ciO9ih04enF+mJxjXl0+pbKWo4E8dmNPhgW2vW/SY2E=",
         "owner": "sesameos",
         "repo": "nixpkgs",
-        "rev": "c8f3959735ebaa4ca05c5c3e0df67ab867501a11",
+        "rev": "ef604f700a32af173cb8b0bde0859aca42676f27",
         "type": "github"
       },
       "original": {
