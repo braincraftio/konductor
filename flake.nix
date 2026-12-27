@@ -681,6 +681,21 @@
               ${lib.getExe syncVersions.run} --check --root ${./.}
               touch $out
             '';
+            # versions.nix names the locked nixpkgs' default Python series, the
+            # one cache.nixos.org serves in full; another compiles from source.
+            python-series =
+              let
+                pinned = versions.languages.python.version;
+                default = pkgs.python3.pythonVersion;
+              in
+              pkgs.runCommand "check-python-series" { } ''
+                if [ ${pinned} != ${default} ]; then
+                  echo "languages.python.version is ${pinned}; the locked nixpkgs default is ${default}" >&2
+                  echo "update src/lib/versions.nix, then run nix run .#sync-versions" >&2
+                  exit 1
+                fi
+                touch $out
+              '';
             # Keep repository formatting aligned with the packaged shfmt defaults.
             editorconfig =
               let

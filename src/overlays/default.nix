@@ -37,6 +37,10 @@
   # in ./steel.nix.
   (import ./steel.nix { inherit nixpkgs-steel; })
 
+  # lldb on darwin from LLVM 22: nixpkgs' default 23 fails on Hydra there and
+  # is in no cache; removal procedure in ./lldb.nix.
+  (import ./lldb.nix)
+
   # tuios terminal multiplexer (pkgs.tuios) from the tuios flake input's
   # overlay: its tuios.nix built against this package set
   tuios.overlays.default

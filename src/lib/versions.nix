@@ -28,7 +28,10 @@
   };
 
   languages = {
-    python.version = "3.13";
+    # The locked nixpkgs' default series (pkgs.python3), whose package set
+    # cache.nixos.org serves. Another series compiles most of the environment,
+    # polars and grpcio-tools included. checks.python-series fails on drift.
+    python.version = "3.14";
     go.version = "1.27";
     node.version = "26";
     rust.version = "1.99.1";

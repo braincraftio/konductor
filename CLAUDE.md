@@ -110,7 +110,7 @@ flake.nix outputs            devShells, packages, checks, apps, modules, qcow2, 
 
 ```text
 base (default)
-  ├── python    base + Python 3.13 + uv + ruff + mypy
+  ├── python    base + Python 3.14 + uv + ruff + mypy
   ├── go        base + Go 1.27 + gopls + delve
   ├── node      base + Node 26 + pnpm + biome
   ├── rust      base + Rust 1.99.1 + cargo + clippy
@@ -156,6 +156,8 @@ also carries `rev`, `lastModifiedDate`, and `narHash` for derivations that recor
 - **flakehub-push**: `flakehub-push` record; keep the SHA in
   `.github/actions/publish-flake/action.yml` equal to `flakehub-push.rev`.
 - **code-server, terminal-browser, pulumi, trzsz, beautiful-rust**: their records in `versions.nix`.
+- **steel** (aarch64-linux) and **lldb** (darwin): the newest build cache.nixos.org serves, while
+  the nixpkgs default fails on Hydra; each overlay file states when to remove it.
 
 atuin and rtk come from the locked nixpkgs. `pkgs.rtk` is the Apache-2.0 build;
 `pkgs.rtk.override { withEngine = true; }` adds the BUSL-1.1 engine (unfree).

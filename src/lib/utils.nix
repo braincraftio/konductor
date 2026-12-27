@@ -8,7 +8,7 @@
   # Version String Helpers
   # ===========================================================================
 
-  # Convert "3.13" -> "313" for package names
+  # Convert "3.14" -> "314" for package names
   versionToPackage = version: lib.replaceStrings [ "." ] [ "" ] version;
 
   # Convert "1.24" -> "1_24" for Go package names

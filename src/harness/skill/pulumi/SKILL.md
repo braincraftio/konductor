@@ -45,7 +45,7 @@ plugin and provider SDKs are nix-managed; do not `pip install` into the venv.
 
 ## Conventions
 
-- Provider SDKs from nixpkgs when available; PyPI wheels only when not in `nixos-25.11`
-  python313Packages, and always content-addressed (`fetchurl` with exact URL + hash).
+- Provider SDKs from nixpkgs when available; PyPI wheels only when not in
+  `pkgs.konductor.pythonPackages`, and always content-addressed (`fetchurl` with exact URL + hash).
 - Secrets come from open-sesame / Pulumi config, never inline. Do not read `.env` or `secrets/` to
   populate Pulumi config by hand.

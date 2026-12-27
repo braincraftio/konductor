@@ -151,7 +151,7 @@ includes = [
 # All tools come from the Nix flake, not mise
 [tools]
 # No tools managed by mise - all tools from Nix flake
-# python = "3.13"  # From Nix
+# python = "3.14"  # From Nix
 # node = "24"      # From Nix
 # go = "1.24"      # From Nix
 # rust = "stable"  # From Nix

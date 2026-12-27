@@ -3,10 +3,15 @@
 ## Build and cache
 
 `ci.yml` calls `nix.yml` on pushes and pull requests to `main`. The reusable workflow builds on
-native x86_64 Linux, ARM Linux, and ARM macOS runners. It builds biome alone (`--max-jobs 1`, with
-added swap on aarch64-linux) before the flake checks, then builds the maintained package outputs and
-k0sctl version test, and builds the default package and full devshell. Linux-only targets are
-selected explicitly; the konductor and frontend shells run on x86_64 Linux.
+native x86_64 Linux, ARM Linux, and ARM macOS runners. It runs the flake checks, then builds the
+maintained package outputs and k0sctl version test, and builds the default package and full
+devshell. Linux-only targets are selected explicitly; the konductor and frontend shells run on
+x86_64 Linux.
+
+Third-party packages come from the public caches. A package that starts compiling in CI has lost its
+cached build: find out why (a version pin off the nixpkgs default, an override that changes its
+derivation, an upstream Hydra failure) and return to a cached build before giving the job more time,
+memory, or disk.
 
 `.github/actions/setup-nix` installs Determinate Nix and configures Cachix and optionally FlakeHub
 Cache. Cachix always pulls (including the nix-community, scopecreep-zip, and usrbinkat caches) and
