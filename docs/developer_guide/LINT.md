@@ -295,7 +295,9 @@ from exactly one source:
 
 Any other event, or `COMMIT_*` set together with a GitHub event, is an error. Both endpoints must
 exist locally (fetch full history) and the start must be an ancestor of the end. Equal endpoints
-lint that single commit.
+lint that single commit. Commits signed off by Dependabot are skipped (`ignores` in
+`src/config/linters/commitlint/commitlint.config.cjs`): their generated bodies exceed the line
+limit.
 
 ```sh {"name":"lint:commits","excludeFromRunAll":"true","tag":"type:entry,scope:ci"}
 set -euo pipefail
