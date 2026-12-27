@@ -34,9 +34,9 @@ import { href } from '../utils/paths';
           <div class='grid grid-cols-1 md:grid-cols-3 gap-4'>
             <div
               class='p-5 bg-surface-paper rounded-xl'
-              style='border: 1px solid var(--border-subtle); box-shadow: var(--section-shadow)'
+              style="border: 1px solid var(--border-subtle); box-shadow: var(--section-shadow)"
             >
-              <h3 class='font-bold mb-2' style='color: var(--section-accent)'>Waste</h3>
+              <h3 class='font-bold mb-2' style="color: var(--section-accent)">Waste</h3>
               <p class='text-sm text-text-secondary leading-relaxed'>
                 CI failures from environment drift. AI agents rebuilding context every session.
                 Educational cost of "what are the requirements again?"
@@ -44,9 +44,9 @@ import { href } from '../utils/paths';
             </div>
             <div
               class='p-5 bg-surface-paper rounded-xl'
-              style='border: 1px solid var(--border-subtle); box-shadow: var(--section-shadow)'
+              style="border: 1px solid var(--border-subtle); box-shadow: var(--section-shadow)"
             >
-              <h3 class='font-bold mb-2' style='color: var(--section-accent)'>Drift</h3>
+              <h3 class='font-bold mb-2' style="color: var(--section-accent)">Drift</h3>
               <p class='text-sm text-text-secondary leading-relaxed'>
                 CI vs "it works on my machine." Yet another YAML engineer. Formatters that format
                 differently on different laptops.
@@ -54,9 +54,9 @@ import { href } from '../utils/paths';
             </div>
             <div
               class='p-5 bg-surface-paper rounded-xl'
-              style='border: 1px solid var(--border-subtle); box-shadow: var(--section-shadow)'
+              style="border: 1px solid var(--border-subtle); box-shadow: var(--section-shadow)"
             >
-              <h3 class='font-bold mb-2' style='color: var(--section-accent)'>Uncertainty</h3>
+              <h3 class='font-bold mb-2' style="color: var(--section-accent)">Uncertainty</h3>
               <p class='text-sm text-text-secondary leading-relaxed'>
                 How many engineers to build it from scratch? How many to debug an outage? How many
                 to change a default?
@@ -68,24 +68,24 @@ import { href } from '../utils/paths';
         <!-- The Turn -->
         <Section tone='cool' title='"Should Not" → "Cannot"' divider>
           <p class='text-text-secondary leading-relaxed'>
-            Policy says developers <em>should not</em> use different linter configs. Architecture makes
-            it so they <em>cannot</em>. The formatter binary IS the formatting standard. Its config
-            is baked into the <code>/nix/store</code> path. There is no dotfile to override, no local
-            config to diverge.
+            Policy says developers <em>should not</em> use different linter configs. Architecture
+            makes it so they <em>cannot</em>. The formatter binary IS the formatting standard. Its
+            config is baked into the <code>/nix/store</code> path. There is no dotfile to override,
+            no local config to diverge.
           </p>
 
           <div
             class='bg-surface-paper rounded-xl overflow-x-auto'
-            style='border: 1px solid var(--border-subtle); box-shadow: var(--section-shadow)'
+            style="border: 1px solid var(--border-subtle); box-shadow: var(--section-shadow)"
           >
             <table class='w-full text-sm border-collapse'>
               <thead>
                 <tr class='border-b border-border-default'>
                   <th class='text-left p-3 text-text-tertiary font-medium'></th>
                   <th class='text-left p-3 font-medium text-brand-accent'>Policy</th>
-                  <th class='text-left p-3 font-medium' style='color: var(--section-accent)'
-                    >Architecture</th
-                  >
+                  <th class='text-left p-3 font-medium' style="color: var(--section-accent)">
+                    Architecture
+                  </th>
                 </tr>
               </thead>
               <tbody class='text-text-secondary'>
@@ -96,9 +96,9 @@ import { href } from '../utils/paths';
                 </tr>
                 <tr class='border-b border-border-subtle'>
                   <td class='p-3 font-semibold text-text-secondary'>Senior</td>
-                  <td class='p-3 text-text-tertiary'
-                    >should not maintain separate configs per team</td
-                  >
+                  <td class='p-3 text-text-tertiary'>
+                    should not maintain separate configs per team
+                  </td>
                   <td class='p-3'>one sealed source, consumed everywhere</td>
                 </tr>
                 <tr class='border-b border-border-subtle'>
@@ -108,9 +108,9 @@ import { href } from '../utils/paths';
                 </tr>
                 <tr>
                   <td class='p-3 font-semibold text-text-secondary'>Runner</td>
-                  <td class='p-3 text-text-tertiary'
-                    >should not drift from developer environments</td
-                  >
+                  <td class='p-3 text-text-tertiary'>
+                    should not drift from developer environments
+                  </td>
                   <td class='p-3'>same Nix expression as every developer</td>
                 </tr>
               </tbody>
@@ -136,19 +136,24 @@ import { href } from '../utils/paths';
         <!-- Ecosystem -->
         <Section title='Ecosystem' divider>
           <p class='text-text-secondary leading-relaxed'>
-            Konductor is part of the <a
-              href='https://braincraft.io'
-              class='text-brand-primary hover:underline'>BrainCraft</a
-            > ecosystem, a family of open-source projects pursuing sovereign, reproducible infrastructure
-            from the metal up.
+            Konductor is part of the
+            <a href='https://braincraft.io' class='text-brand-primary hover:underline'
+              >BrainCraft</a
+            >
+            ecosystem, a family of open-source projects pursuing sovereign, reproducible
+            infrastructure from the metal up.
           </p>
           <p class='text-text-secondary leading-relaxed'>
-            Contributions welcome. Start with the <a
+            Contributions welcome. Start with the
+            <a
               href={href('/manual/getting-started/installation')}
-              class='text-brand-primary hover:underline'>installation guide</a
-            >, open an issue, or submit a pull request on <a
+              class='text-brand-primary hover:underline'
+              >installation guide</a
+            >, open an issue, or submit a pull request on
+            <a
               href='https://github.com/braincraftio/konductor'
-              class='text-brand-primary hover:underline'>GitHub</a
+              class='text-brand-primary hover:underline'
+              >GitHub</a
             >.
           </p>
         </Section>

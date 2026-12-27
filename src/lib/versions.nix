@@ -49,9 +49,9 @@
   kubernetes = {
     k0s.version = "1.36";
     k0sctl = {
-      version = "0.33.1";
-      hash = "sha256-g/8rN0UWbUjiIuWKcBb9sr8PjMx+rcq3Hce64cGziU0=";
-      vendorHash = "sha256-3TIQ1VY+52DFCVWiJs5U+5A+mVSU3QPyr5Vzrzs7zF8=";
+      version = "0.35.0";
+      hash = "sha256-5teqn7r2dM1R0tQRtG0k8gLTgpcRakIoHOHWAB5Dimc=";
+      vendorHash = "sha256-IdKfyfUrv164wAEJBAYIZeJZ4CIjb0/UFtDJ/HePbSM=";
     };
   };
 
@@ -86,16 +86,16 @@
   # from one commit). Bump rev, hash, and cargoHash together.
   flakehub-push = {
     version = "0.1.0";
-    rev = "99ef15d19ce5deb24d62f5d1d6f5a81d9bf03567"; # pragma: allowlist secret (public git revision)
-    hash = "sha256-6QyG/PftQbHLOz3AILuoFolqRjFh2JGKRoRwRXgwe30=";
-    cargoHash = "sha256-dZn6g9QYRpLrKMFdpAAsBOwf6F4LMBcGJOVvpySluSQ=";
+    rev = "377e1b7e37762a6593d452bbe39e9b9b144e950e"; # pragma: allowlist secret (public git revision)
+    hash = "sha256-Dx7gknRhU5l3c6XrIPcg7c7mzHQ+f0XvA3suhUebD0I=";
+    cargoHash = "sha256-cOfjq+DiSkfvS+VzdZnklSci1uiBjaevdNsm5D7XO7o=";
   };
 
   # Pre-built VS Code in browser (x86_64-linux).
   # Packaged by src/overlays/code-server.nix.
   code-server = {
-    version = "4.141.0";
-    hash = "sha256-ZbzSC1JNA+sbWtt/NgJEWZ7w5bdAiaRqmC0ywHS5eik=";
+    version = "4.151.0";
+    hash = "sha256-kd9qgWYVH/URs1Op5rVesHrFEMcvItHsK2KD6Xo73Ro=";
   };
 
   # BrainCraft fork, built by src/programs/forgejo/runner.nix; source
@@ -184,9 +184,9 @@
   # hash = npm tarball, npmDepsHash = fetchNpmDeps over the vendored lockfile.
   # Refresh both with: nix run .#update-prettier-astro-lock [-- VERSION]
   prettier-plugin-astro = {
-    version = "0.14.1";
-    hash = "sha256-36VjvCBZGAkXyC2ay1/vA4TfuxOMtatOjGnTvAZVcGw=";
-    npmDepsHash = "sha256-krz3i/vgIy3Ho34E1LIkndSk3S31lpLxf3zE6O+ukII=";
+    version = "1.1.2";
+    hash = "sha256-FZniSOPpTjZN+fNfnXSyfVIUDcsknOV08HBoSCikcho=";
+    npmDepsHash = "sha256-JPRDAsp/Nh2jiXMvRUKknsRCp6vJ8we1AbNMizdwDR0=";
   };
 
   # Shareable stylelint configs resolved by the stylelint wrapper from the

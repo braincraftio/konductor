@@ -32,7 +32,11 @@ const { sections, groupedDocs, currentSlug } = Astro.props;
     viewBox='0 0 24 24'
     stroke='currentColor'
   >
-    <path stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M15 19l-7-7 7-7'
+    <path
+      stroke-linecap='round'
+      stroke-linejoin='round'
+      stroke-width='2'
+      d='M15 19l-7-7 7-7'
     ></path>
   </svg>
   <svg
@@ -52,33 +56,27 @@ const { sections, groupedDocs, currentSlug } = Astro.props;
 >
   <div class='absolute top-24 bottom-0 right-0 w-px bg-border-subtle'></div>
   <nav class='flex-1 overflow-y-auto space-y-8 no-scrollbar'>
-    {
-      sections.map((section) => {
-        const docs = groupedDocs[section];
-        if (!docs || docs.length === 0) return null;
-        return (
-          <div class='space-y-3'>
-            <h5 class='text-xs font-bold text-text-tertiary uppercase tracking-wider'>{section}</h5>
-            <ul class='space-y-1'>
-              {docs.map((doc) => (
-                <li>
-                  <a
-                    href={href(`/manual/${doc.id}`)}
-                    class={`block py-1.5 text-sm transition-colors duration-200 ${
-                      currentSlug === doc.id
-                        ? 'text-brand-primary'
-                        : 'text-text-secondary hover:text-text-primary'
-                    }`}
-                  >
-                    {doc.data.title}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-        );
-      })
-    }
+    {sections.map((section) => {
+      const docs = groupedDocs[section];
+      if (!docs || docs.length === 0) return null;
+      return <div class='space-y-3'>
+        <h5 class='text-xs font-bold text-text-tertiary uppercase tracking-wider'>{section}</h5>
+        <ul class='space-y-1'>
+          {docs.map((doc) => <li>
+            <a
+              href={href(`/manual/${doc.id}`)}
+              class={`block py-1.5 text-sm transition-colors duration-200 ${
+                currentSlug === doc.id
+                  ? 'text-brand-primary'
+                  : 'text-text-secondary hover:text-text-primary'
+              }`}
+            >
+              {doc.data.title}
+            </a>
+          </li>)}
+        </ul>
+      </div>;
+    })}
   </nav>
 </aside>
 

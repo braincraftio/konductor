@@ -88,13 +88,12 @@ const inputs = Object.entries(nodes[lock.root].inputs ?? {}).map(([name, node]) 
           </a>
           <div
             class='absolute bottom-0 left-0 right-0 h-px bg-brand-primary/20 group-hover:animate-bounce-hint origin-bottom'
-          >
-          </div>
+          ></div>
         </div>
         <div
           id='versions-content'
           class='grid transition-[grid-template-rows] duration-500 ease-in-out'
-          style='grid-template-rows: 0fr;'
+          style="grid-template-rows: 0fr"
         >
           <div class='overflow-hidden'>
             <div
@@ -167,19 +166,17 @@ const inputs = Object.entries(nodes[lock.root].inputs ?? {}).map(([name, node]) 
       <Section title='Maintained releases' divider>
         <p class='text-sm text-text-tertiary'>
           Exact local release pins. Source, dependency, wheel, and platform hashes remain alongside
-          each release in the manifest above. k0s selects the {versions.kubernetes.k0s.version} series
-          from its locked flake input.
+          each release in the manifest above. k0s selects the {versions.kubernetes.k0s.version}
+          series from its locked flake input.
         </p>
         <div class='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3'>
-          {
-            packages.map((release) => (
-              <RefCard
-                title={release.name}
-                description='Locally maintained release'
-                footer={release.version}
-              />
-            ))
-          }
+          {packages.map((release) => (
+            <RefCard
+              title={release.name}
+              description='Locally maintained release'
+              footer={release.version}
+            />
+          ))}
         </div>
       </Section>
 
@@ -218,29 +215,25 @@ const inputs = Object.entries(nodes[lock.root].inputs ?? {}).map(([name, node]) 
               <tr class='border-b border-border-default'>
                 <th class='text-left p-3 text-text-tertiary font-medium text-xs'>Input</th>
                 <th class='text-left p-3 text-text-tertiary font-medium text-xs'>Source</th>
-                <th class='text-left p-3 text-text-tertiary font-medium text-xs'
-                  >Revision / source hash</th
-                >
+                <th class='text-left p-3 text-text-tertiary font-medium text-xs'>
+                  Revision / source hash
+                </th>
               </tr>
             </thead>
             <tbody class='text-text-tertiary'>
-              {
-                inputs.map((input) => (
-                  <tr class='border-b border-border-subtle'>
-                    <td class='p-3 font-mono text-xs text-text-secondary'>{input.name}</td>
-                    <td class='p-3 font-mono text-xs break-all'>{input.source}</td>
-                    <td class='p-3 font-mono text-xs break-all'>
-                      <details>
-                        <summary class='cursor-pointer'>
-                          {input.rev?.slice(0, 12) ?? 'Source hash'}
-                        </summary>
-                        <p>{input.rev}</p>
-                        <p>{input.hash}</p>
-                      </details>
-                    </td>
-                  </tr>
-                ))
-              }
+              {inputs.map((input) => <tr class='border-b border-border-subtle'>
+                <td class='p-3 font-mono text-xs text-text-secondary'>{input.name}</td>
+                <td class='p-3 font-mono text-xs break-all'>{input.source}</td>
+                <td class='p-3 font-mono text-xs break-all'>
+                  <details>
+                    <summary class='cursor-pointer'>
+                      {input.rev?.slice(0, 12) ?? 'Source hash'}
+                    </summary>
+                    <p>{input.rev}</p>
+                    <p>{input.hash}</p>
+                  </details>
+                </td>
+              </tr>)}
             </tbody>
           </table>
         </div>

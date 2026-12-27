@@ -46,6 +46,10 @@ final: prev: {
 
     nativeBuildInputs = [ prev.installShellFiles ];
 
+    # rig resolves ~/.ssh/known_hosts from the HOME the test binary starts
+    # with, before a test's own t.Setenv; the sandbox default does not exist.
+    nativeCheckInputs = [ prev.writableTmpDirAsHomeHook ];
+
     # This integration test stages a binary through rig's sudo runner even
     # under t.TempDir(); privilege escalation is unavailable in the sandbox.
     checkFlags = [ "-skip=^TestLocalBinaryProviderCreatesParentDir$" ];
