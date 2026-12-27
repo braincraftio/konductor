@@ -85,7 +85,7 @@ jobs:
         run: |
           packages=(
             ci flakehub-push k0sctl terminal-browser opencode ansible
-            python-env pulumi pulumi-cli
+            python-env pulumi pulumi-cli rtk rtk-engine
           )
           targets=()
           for package in "${packages[@]}"; do

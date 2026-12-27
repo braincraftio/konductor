@@ -13,6 +13,11 @@ cached build: find out why (a version pin off the nixpkgs default, an override t
 derivation, an upstream Hydra failure) and return to a cached build before giving the job more time,
 memory, or disk.
 
+`rtk` and `rtk-engine` are built only to fill the cache: no public cache holds the fork's rtk, and
+module consumers would otherwise compile it. The Apache-2.0 and BUSL-1.1 licenses both permit
+redistribution when the license text accompanies each copy, so both packages install theirs under
+`share/licenses/rtk`.
+
 `.github/actions/setup-nix` installs Determinate Nix and configures Cachix and optionally FlakeHub
 Cache. Cachix always pulls (including the nix-community, scopecreep-zip, and usrbinkat caches) and
 pushes through its daemon only when a credential is present and the caller does not set

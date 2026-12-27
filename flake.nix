@@ -836,8 +836,13 @@
             biome
             flakehub-push
             k0sctl
+            rtk
             terminal-browser
             ;
+          # The edition consumers opt into through konductor.rtk.package. The
+          # expression must stay the documented override (src/modules/common.nix)
+          # for its store path to match theirs in the cache.
+          rtk-engine = sb.pkgs.rtk.override { withEngine = true; };
           opencode = sb.packages.opencode;
           claude-code = sb.konductorConfig.claude-code.package;
           ansible = sb.packages.ansible.package;
