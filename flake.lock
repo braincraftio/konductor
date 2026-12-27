@@ -293,15 +293,13 @@
       "locked": {
         "lastModified": 1795705166,
         "narHash": "sha256-yFSfc2bQeXTeB4kKiUxuWdkMvZr2hhVEuIGM1NQZoPw=",
-        "ref": "refs/heads/main",
         "rev": "31001111b14134330a2315378a024daaa95c66f7",
-        "revCount": 272,
-        "type": "git",
-        "url": "https://codeberg.org/maxschipper/helix-plugins-nix"
+        "type": "tarball",
+        "url": "https://codeberg.org/api/v1/repos/maxschipper/helix-plugins-nix/archive/31001111b14134330a2315378a024daaa95c66f7.tar.gz"
       },
       "original": {
-        "type": "git",
-        "url": "https://codeberg.org/maxschipper/helix-plugins-nix"
+        "type": "tarball",
+        "url": "https://codeberg.org/maxschipper/helix-plugins-nix/archive/main.tar.gz"
       }
     },
     "helix-plugins_2": {
