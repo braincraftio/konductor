@@ -16,6 +16,7 @@
   linters,
   languages,
   package ? pkgs.opencode,
+  tuios ? pkgs.tuios,
 }:
 
 lib.makeExtensible (
@@ -27,6 +28,7 @@ lib.makeExtensible (
         pkgs
         lib
         atuin
+        tuios
         formatters
         linters
         languages
@@ -73,6 +75,41 @@ lib.makeExtensible (
           } "$out/package.json"
         '';
 
+    # The plugin files `tuios integration install opencode` writes, from the
+    # tuios build in use, under the paths it gives them: tuios judges this
+    # directory through [agents.integrations.opencode] (src/programs/tuios),
+    # and tui.js imports ../tuios-agent-state.js. The skill comes from
+    # skill/tuios. package.json is Konductor's: cli.json loads a plugin by
+    # package directory and reads its ./tui export.
+    tuiosPlugin =
+      pkgs.runCommand "konductor-opencode-tuios-plugin"
+        {
+          nativeBuildInputs = [
+            pkgs.jq
+            tuios
+          ];
+        }
+        ''
+          HOME="$TMPDIR" tuios integration render opencode \
+            --command ${lib.getExe tuios} --no-skill > render.json
+          jq -r '.files[].path' render.json | while IFS= read -r path; do
+            mkdir -p "$out/$(dirname "$path")"
+            jq -j --arg path "$path" '.files[] | select(.path == $path) | .content' \
+              render.json > "$out/$path"
+          done
+          install -Dm644 ${
+            jsonFmt.generate "package.json" {
+              name = "tuios-agent-state";
+              inherit (tuios) version;
+              type = "module";
+              exports = {
+                "./server" = "./index.js";
+                "./tui" = "./tui.js";
+              };
+            }
+          } "$out/plugins/tuios-agent-state/package.json"
+        '';
+
     config = lib.recursiveUpdate baseConfig {
       skills = [ (builtins.toString skill.directory) ];
       # Interpolation copies each file into the store and keeps its string
@@ -95,6 +132,8 @@ lib.makeExtensible (
           package = "${./navigation}";
           options.helper = lib.getExe navigation;
         }
+        # tuios agent state, approvals and cost for the pane OpenCode runs in.
+        { package = "${final.tuiosPlugin}/plugins/tuios-agent-state"; }
       ];
     };
     instructionsFile = ./instructions.md;

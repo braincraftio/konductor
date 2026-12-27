@@ -172,6 +172,22 @@ for a guide that matches that version. Nothing runs `rex skill setup` against `~
 - OpenCode: the skill only, through the shared catalog. `rex skill setup` installs no OpenCode hook
   ("OpenCode has no command hooks").
 
+## tuios integration
+
+Both adapters take `pkgs.tuios` and deliver what `tuios integration install <harness>` would write,
+with store paths; nothing runs `tuios integration install`.
+
+- Claude Code: `tuios integration render claude-code --mcp --statusline` supplies the agent-state
+  hooks (appended after Atuin's and Rex's groups), the status line feed chained to Konductor's
+  status line, and the `tuios` server in the konductor plugin's `.mcp.json`.
+- OpenCode: `tuiosPlugin` holds the plugin files `tuios integration render opencode` prints, and
+  `tui.plugins` loads it; it reports agent state, approvals, model and cost for the pane OpenCode
+  runs in. `config.nix` adds the `tuios` MCP server.
+
+`src/programs/tuios` declares those store paths in `[agents.integrations.<harness>]`, where
+`tuios integration status` and the daemon look for them. `checks.tuios-integrations` requires tuios
+to report both as installed and current.
+
 ## Claude Code tunables
 
 Home Manager, NixOS, and nix-darwin expose these overrides:

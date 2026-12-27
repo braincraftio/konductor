@@ -37,7 +37,7 @@ in
 {
   inherit helix;
   tuios = import ./tuios {
-    inherit pkgs lib;
+    inherit pkgs lib config;
     tuiosLib = inputs.tuios.lib;
   };
   forgejo = import ./forgejo { inherit pkgs lib inputs; };
