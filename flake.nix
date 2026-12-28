@@ -101,10 +101,13 @@
     # helix-plugins-nix provides the Steel plugin derivations and the
     # buildHelixPlugin builders. src/programs/helix/plugins/default.nix
     # instantiates them against this flake's package set. The input tracks
-    # main, and upstream refreshes its pins with update.sh.
+    # main, and upstream refreshes its pins with update.sh. Fetched as an
+    # archive: a git+https input clones the full history, which the server
+    # answers with HTTP 504 on CI runners. flake.lock records the immutable
+    # per-revision archive that the branch URL names.
     # Update: nix flake update helix-plugins
     helix-plugins = {
-      url = "git+https://codeberg.org/maxschipper/helix-plugins-nix";
+      url = "https://codeberg.org/maxschipper/helix-plugins-nix/archive/main.tar.gz";
       flake = false;
     };
 
@@ -836,8 +839,13 @@
             biome
             flakehub-push
             k0sctl
+            rtk
             terminal-browser
             ;
+          # The edition consumers opt into through konductor.rtk.package. The
+          # expression must stay the documented override (src/modules/common.nix)
+          # for its store path to match theirs in the cache.
+          rtk-engine = sb.pkgs.rtk.override { withEngine = true; };
           opencode = sb.packages.opencode;
           claude-code = sb.konductorConfig.claude-code.package;
           ansible = sb.packages.ansible.package;

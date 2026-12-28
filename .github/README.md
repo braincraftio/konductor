@@ -3,15 +3,19 @@
 ## Build and cache
 
 `ci.yml` calls `nix.yml` on pushes and pull requests to `main`. The reusable workflow builds on
-native x86_64 Linux, ARM Linux, and ARM macOS runners. It runs the flake checks, then builds the
-maintained package outputs and k0sctl version test, and builds the default package and full
-devshell. Linux-only targets are selected explicitly; the konductor and frontend shells run on
-x86_64 Linux.
+native x86_64 Linux, ARM Linux, and ARM macOS runners. What it builds is defined by the runme tasks
+in `docs/developer_guide/BUILD.md`, one per workflow step; `runme run ci:build` runs the same tasks
+locally.
 
 Third-party packages come from the public caches. A package that starts compiling in CI has lost its
 cached build: find out why (a version pin off the nixpkgs default, an override that changes its
 derivation, an upstream Hydra failure) and return to a cached build before giving the job more time,
 memory, or disk.
+
+`rtk` and `rtk-engine` are built only to fill the cache: no public cache holds the fork's rtk, and
+module consumers would otherwise compile it. The Apache-2.0 and BUSL-1.1 licenses both permit
+redistribution when the license text accompanies each copy, so both packages install theirs under
+`share/licenses/rtk`.
 
 `.github/actions/setup-nix` installs Determinate Nix and configures Cachix and optionally FlakeHub
 Cache. Cachix always pulls (including the nix-community, scopecreep-zip, and usrbinkat caches) and
@@ -42,16 +46,12 @@ exposed. Input revisions and `narHash` remain managed through `flake.lock`.
 
 ## Version maintenance
 
-`update.yml` runs weekly (Monday 06:00 UTC) and on dispatch. It runs `runme run update`
-(`docs/developer_guide/UPDATE.md`), the same task maintainers run locally: `nix flake update`, then
-`nix-update` and the URL-artifact and prettier-plugin-astro updaters over `src/lib/versions.nix`.
-When anything changed, it commits one `chore(deps)` commit listing input revisions and record
-versions, force-pushes the workflow-owned `update/release-records` branch rebuilt from `main`, opens
-a PR if none is open, and dispatches CI on the branch. Pull request events from `GITHUB_TOKEN` do
-not start workflows; the dispatched run's check runs attach to the branch head and gate the PR.
-Dispatched and PR builds are unreviewed: they pull from caches and never push. Creating the PR
-requires the repository setting "Allow GitHub Actions to create and approve pull requests".
-Dependabot maintains the commit-SHA pins of third-party actions.
+A maintainer updates flake inputs and release records with `runme run update`
+(`docs/developer_guide/UPDATE.md`), or one input at a time with `nix flake update <input>`, and
+opens a PR. No workflow does it: choosing what to take, hold, carry, or drop needs judgment
+(`CLAUDE.md`, "Integrate; do not chase versions"). CI tests the chosen set on every platform.
+Dispatched and PR builds are unreviewed: they pull from caches and never push. Dependabot maintains
+the commit-SHA pins of third-party actions.
 
 ## Releases and website
 
@@ -70,6 +70,7 @@ variable `FLAKEHUB_PUBLISH` is `true`
 
 | Action                  | Responsibility                                             |
 | ----------------------- | ---------------------------------------------------------- |
+| `free-disk-space`       | Remove unused SDKs from macOS runners                      |
 | `setup-nix`             | Determinate installation, Cachix, optional FlakeHub Cache  |
 | `setup-devshell`        | `nix profile install .#ci` onto `PATH` (after `setup-nix`) |
 | `upload-artifact`       | Single pinned `actions/upload-artifact`                    |
@@ -86,10 +87,9 @@ parsing log text.
 
 Runner tools come from the flake, not marketplace setup actions: `packages.<system>.ci` bundles node
 (the `src/lib/versions.nix` pin), pnpm, git, jq, cachix, actionlint, gh, runme, and nix-update.
-Pages, release, and update jobs consume it through `setup-devshell`. `nix.yml` builds `.#ci` and
-installs `.#default` with `nix profile install` to exercise the consumer install path. Pages
-installs frontend dependencies with the frozen lockfile and generates website release data through
-`.#versions-json`. Only the deployment job gets Pages and OIDC write permissions.
+Build, pages, and release jobs consume it through `setup-devshell`. Pages installs frontend
+dependencies with the frozen lockfile and generates website release data through `.#versions-json`.
+Only the deployment job gets Pages and OIDC write permissions.
 
 Validate workflow edits locally with `actionlint` and `git diff --check`. Hosted runs are required
 to verify runner installation, cache authentication, artifact uploads, and publishing.

@@ -98,13 +98,13 @@ git checkout -b feat/my-improvement
 # Hooks run automatically on commit
 
 # Verify before push
-nix flake check
-runme run hooks:run:all
-runme run lint
-runme run fmt:check
+runme run ci:build
 
 # Commit (hooks validate automatically)
 git commit -m "feat(scope): description"
+
+# Hooks over all files, commit messages, and online links, as CI runs them
+COMMIT_FROM=origin/main COMMIT_TO=HEAD runme run ci:gates
 
 # Push and open PR
 git push origin feat/my-improvement
@@ -113,17 +113,17 @@ git push origin feat/my-improvement
 ## CI Pipeline
 
 Pushes and pull requests to `main` run `ci.yml`, which calls `nix.yml` on x86_64-linux,
-aarch64-linux, and aarch64-darwin runners:
+aarch64-linux, and aarch64-darwin runners. Each step is a runme task from
+`docs/developer_guide/BUILD.md`; `runme run ci:build` runs them all for the current system:
 
-1. `nix flake show` and `nix flake check` (per-tool checks, treefmt, statix, deadnix)
-2. Build the maintained packages and the k0sctl version test
-3. `nix profile install .#default` (the consumer install path)
-4. Build the default and full devshells, plus konductor and frontend on x86_64-linux
+1. `build:check`: `nix flake show` and `nix flake check`
+2. `build:packages`: the maintained packages and the k0sctl version test
+3. `build:profile`: `nix profile install .#default` (the consumer install path)
+4. `build:devshells`: the default and full devshells, plus konductor and frontend on x86_64-linux
 
 Pull request builds pull from Cachix and never push; push and release builds push to
 `braincraftio.cachix.org`. A failed pull request build uploads `hash-repairs-<system>` patches for
-`src/lib/versions.nix`. `.github/README.md` documents every workflow, including the weekly
-`update.yml`.
+`src/lib/versions.nix`. `.github/README.md` documents every workflow.
 
 ## Release Process
 
@@ -147,10 +147,8 @@ determine everything.
 
 Before opening a PR, verify:
 
-- `nix flake check` passes
-- `runme run hooks:run:all` passes
-- `runme run lint` passes
-- `runme run fmt:check` passes
+- `runme run ci:build` passes
+- `runme run ci:gates` passes
 - Single Source of Truth preserved (versions in `src/lib/versions.nix`)
 - No duplicated logic across files
 - Changes propagate to all relevant outputs (devshells, OCI, QCOW2, modules)

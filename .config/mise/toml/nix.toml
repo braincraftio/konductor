@@ -89,7 +89,7 @@ fi
 
 cd "${MISE_PROJECT_ROOT}"
 printf 'Updating flake input: %s\n' "${INPUT}"
-nix flake lock --update-input "${INPUT}"
+nix flake update "${INPUT}"
 printf 'Done.\n'
 '''
 
@@ -120,6 +120,12 @@ SCRIPT_DIR="${MISE_PROJECT_ROOT}/.config/mise/lib"
 
 validate_flake
 '''
+
+# Delegates to the runme tasks in docs/developer_guide/BUILD.md, which CI runs.
+["nix:build:ci"]
+description = "🏗️ Build everything CI builds for this system • nbc"
+alias = ["nbc", "ci:build"]
+run = "runme run ci:build"
 
 ["nix:show"]
 description = "📜 Show flake outputs and metadata • ns"
