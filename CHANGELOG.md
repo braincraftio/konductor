@@ -1,3 +1,25 @@
+## [1.15.0](https://github.com/braincraftio/konductor/compare/v1.14.0...v1.15.0) (2026-12-28)
+
+### Features
+
+* **ci:** build through shared runme tasks and adopt the integration model ([27c5235](https://github.com/braincraftio/konductor/commit/27c5235f0ac3bc9cfccbd6e6d33417daffe5c5bb))
+* **harness:** deliver the tuios integration to opencode and declare it to tuios ([d35d071](https://github.com/braincraftio/konductor/commit/d35d07174836ccff388c89aef8a9a8965ada7bb5))
+* **nix:** export both rtk editions and build them for the cache ([b87f36d](https://github.com/braincraftio/konductor/commit/b87f36d6044e1b443b07dd32a7e925b7604591b7))
+* **nixpkgs:** build from the sesameos/nixpkgs nightly fork ([1f5f714](https://github.com/braincraftio/konductor/commit/1f5f7147ed81f58314645208fcd426da273787b4)), closes [.#update-artifacts](https://github.com/braincraftio/./issues/update-artifacts)
+
+### Bug Fixes
+
+* **home-manager:** take over a registered opencode server at unit start ([a4b908f](https://github.com/braincraftio/konductor/commit/a4b908ffdbc76d1c44413c9e69818d0aeeb623cb))
+* **nix:** take python packages and darwin lldb from the public caches ([de13463](https://github.com/braincraftio/konductor/commit/de1346326080707924400603b4695471b94f8f66))
+* **nix:** update the nixpkgs fork for lldb and fastmcp on aarch64-darwin ([e1a8687](https://github.com/braincraftio/konductor/commit/e1a8687e00d25716e89897b15b89b6863d81a295))
+* **nix:** update the nixpkgs fork to build on aarch64-darwin ([5ab0b47](https://github.com/braincraftio/konductor/commit/5ab0b471f4ccf4bc8cce28de2a0fd2f5509d587f))
+
+### CI/CD
+
+* **commitlint:** skip commits signed off by dependabot ([df747d5](https://github.com/braincraftio/konductor/commit/df747d5cb7df62c9d7032d519e1cbbf03f2986de))
+* **nix:** free disk space on the macos runner before building ([c988096](https://github.com/braincraftio/konductor/commit/c988096ca61216acd52b31e1a4fee3d4d49efce3))
+* **nix:** report every failing flake check in one run ([8be11f4](https://github.com/braincraftio/konductor/commit/8be11f4f2b0d3a3601e4aa5d67bb1456d5f82d02))
+
 ## [1.14.0](https://github.com/braincraftio/konductor/compare/v1.13.1...v1.14.0) (2026-12-26)
 
 ### Features
