@@ -293,15 +293,13 @@
       "locked": {
         "lastModified": 1795705166,
         "narHash": "sha256-yFSfc2bQeXTeB4kKiUxuWdkMvZr2hhVEuIGM1NQZoPw=",
-        "ref": "refs/heads/main",
         "rev": "31001111b14134330a2315378a024daaa95c66f7",
-        "revCount": 272,
-        "type": "git",
-        "url": "https://codeberg.org/maxschipper/helix-plugins-nix"
+        "type": "tarball",
+        "url": "https://codeberg.org/api/v1/repos/maxschipper/helix-plugins-nix/archive/31001111b14134330a2315378a024daaa95c66f7.tar.gz"
       },
       "original": {
-        "type": "git",
-        "url": "https://codeberg.org/maxschipper/helix-plugins-nix"
+        "type": "tarball",
+        "url": "https://codeberg.org/maxschipper/helix-plugins-nix/archive/main.tar.gz"
       }
     },
     "helix-plugins_2": {
@@ -586,11 +584,11 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1798410072,
-        "narHash": "sha256-p1AJr2wKrdiCrChXe3SUzRvsdq+njRsLX/zgdg5SCKI=",
+        "lastModified": 1798415649,
+        "narHash": "sha256-SRyW6ruMy4L1YrtwsnUmplxFfcz67560UDAipjjMghA=",
         "owner": "sesameos",
         "repo": "nixpkgs",
-        "rev": "b310713bf4b58dc1602378b121c9f04b78d5fee1",
+        "rev": "b6200fc67722695415a17b62142e4eab83e75e23",
         "type": "github"
       },
       "original": {

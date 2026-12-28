@@ -37,8 +37,8 @@ jobs:
       ${{ fromJSON('{"x86_64-linux": "ubuntu-24.04", "aarch64-linux": "ubuntu-24.04-arm",
       "aarch64-darwin": "macos-15"}')[matrix.system] }}
     timeout-minutes: 180
-    # Unreviewed revisions: pull requests, and update branches whose CI
-    # update.yml dispatches. Release builds are called from workflow_run.
+    # Unreviewed revisions: pull requests and dispatched branch builds.
+    # Release builds are called from workflow_run.
     env:
       UNREVIEWED: ${{ github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' }}
 
@@ -48,22 +48,8 @@ jobs:
           ref: ${{ inputs.ref || github.ref }}
           persist-credentials: false
 
-      # The macOS image leaves too little disk for this closure: pulumi-bin
-      # unpacks every provider plugin and fails with ENOSPC. The builds take
-      # their Apple SDK from the Nix store, so the image's Android SDK and every
-      # Xcode except the selected one are unused.
-      - name: Free disk space
+      - uses: ./.github/actions/free-disk-space
         if: endsWith(matrix.system, '-darwin')
-        run: |
-          df -h /
-          selected=$(realpath "$(xcode-select -p)/../..")
-          for app in /Applications/Xcode*.app; do
-            if [[ ! -L "$app" && "$app" != "$selected" ]]; then
-              sudo rm -rf "$app"
-            fi
-          done
-          rm -rf "$HOME/Library/Android/sdk"
-          df -h /
 
       # Unreviewed builds pull only; push and release builds push to both caches.
       - uses: ./.github/actions/setup-nix
@@ -73,49 +59,21 @@ jobs:
           cachix-auth-token: ${{ secrets.BCIO_CACHIX_PRIVATE_KEY }}
           cachix-skip-push: ${{ env.UNREVIEWED }}
 
-      - name: Flake structure
-        run: nix flake show --no-update-lock-file --accept-flake-config
+      - uses: ./.github/actions/setup-devshell
 
+      # What is built is defined by the runme tasks in
+      # docs/developer_guide/BUILD.md; `runme run ci:build` runs them locally.
       - name: Flake checks
-        run: nix flake check --no-update-lock-file --keep-going --accept-flake-config -L
+        run: runme run build:check
 
       - name: Build maintained packages
-        env:
-          SYSTEM: ${{ matrix.system }}
-        run: |
-          packages=(
-            ci flakehub-push k0sctl terminal-browser opencode ansible
-            python-env pulumi pulumi-cli rtk rtk-engine
-          )
-          targets=()
-          for package in "${packages[@]}"; do
-            targets+=(".#packages.$SYSTEM.$package")
-          done
-          if [[ "$SYSTEM" == *-linux ]]; then
-            targets+=(".#packages.$SYSTEM.k0s")
-          fi
-          if [[ "$SYSTEM" == x86_64-linux ]]; then
-            targets+=(".#packages.$SYSTEM.code-server")
-          fi
-          nix build --no-link --no-update-lock-file --keep-going --accept-flake-config -L "${targets[@]}"
-          nix build --no-link --no-update-lock-file --accept-flake-config -L ".#packages.$SYSTEM.k0sctl.tests.version"
+        run: runme run build:packages
 
-      # Exercises the documented consumer path: nix profile install.
       - name: Install default package
-        run: |
-          nix profile install ".#packages.${{ matrix.system }}.default" \
-            --no-update-lock-file --accept-flake-config --profile "$RUNNER_TEMP/konductor" -L
-          "$RUNNER_TEMP/konductor/bin/hx" --version
+        run: runme run build:profile
 
       - name: Build devshells
-        env:
-          SYSTEM: ${{ matrix.system }}
-        run: |
-          targets=(".#devShells.$SYSTEM.default" ".#devShells.$SYSTEM.full")
-          if [[ "$SYSTEM" == x86_64-linux ]]; then
-            targets+=(".#devShells.$SYSTEM.konductor" ".#devShells.$SYSTEM.frontend")
-          fi
-          nix build --no-link --no-update-lock-file --keep-going --accept-flake-config -L "${targets[@]}"
+        run: runme run build:devshells
 
       # Evidence for killed builds (rustc "terminated by a deadly signal"): the
       # kernel log names OOM kills explicitly.

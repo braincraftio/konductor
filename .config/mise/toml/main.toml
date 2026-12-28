@@ -50,21 +50,21 @@ printf '  mise run format       Format all files\n'
 printf '\n'
 
 printf '%bShells:%b\n' "${CYAN:-}" "${NC:-}"
-printf '  nix develop .#dev     IDE shell (nvim, tuios, linters)\n'
-printf '  nix develop .#full    All languages + DevOps tools\n'
-printf '  nix develop .#python  Python 3.12 + uv + ruff\n'
-printf '  nix develop .#go      Go 1.24 + gopls + golangci-lint\n'
-printf '  nix develop .#node    Node 22 + pnpm + TypeScript\n'
+printf '  nix develop .#dev     IDE shell (Helix, tuios, linters)\n'
+printf '  nix develop .#full    All languages + IDE\n'
+printf '  nix develop .#python  Python + uv + ruff\n'
+printf '  nix develop .#go      Go + gopls + golangci-lint\n'
+printf '  nix develop .#node    Node + pnpm + TypeScript\n'
 printf '  nix develop .#rust    Rust stable + cargo tools\n'
-printf '  nix develop .#devops  kubectl, helm, pulumi, cloud CLIs\n'
 printf '\n'
 
 printf '%bTerminal:%b\n' "${CYAN:-}" "${NC:-}"
 printf '  tuios                 Start terminal multiplexer (C-a prefix, session k9)\n'
-printf '  nvim                  Start Neovim with LSP + Catppuccin\n'
+printf '  hx                    Start Helix with LSP + Catppuccin\n'
 printf '\n'
 
 printf '%bNix:%b\n' "${CYAN:-}" "${NC:-}"
+printf '  mise run nix:build:ci Build everything CI builds for this system\n'
 printf '  mise run nix:check    Validate flake configuration\n'
 printf '  mise run nix:update   Update flake.lock inputs\n'
 printf '  mise run nix:gc       Garbage collect Nix store\n'

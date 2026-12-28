@@ -42,7 +42,9 @@ name (`statix check`, `deadnix --fail`, `shellcheck <file>`).
 ### Flake
 
 ```bash
-nix flake check                  # CI gate
+runme run ci:build               # everything CI builds (docs/developer_guide/BUILD.md)
+runme run ci:gates               # hooks, commit messages, links (LINT.md); set COMMIT_FROM, COMMIT_TO
+nix flake check
 nix flake show
 nix flake update [input]
 nix run .#sync-versions          # rewrite version blocks in docs and manifests
@@ -164,19 +166,9 @@ atuin and rtk come from the locked nixpkgs. `pkgs.rtk` is the Apache-2.0 build;
 
 ### nixpkgs fork
 
-The fork stack: maintainer entry; gssproxy daemon build at 0.9.2 with the `nixos/gssproxy` module
-and `nixosTests.nfs4.gssproxy`; lesscpy 0.15.2; freeipa cleanups; rtk `withEngine`. Maintain it in a
-nixpkgs clone:
-
-1. `git fetch origin master`, then `git -c core.editor=true rebase origin/master`.
-2. Compare stacks with `git range-diff`; `git cherry -v origin/master` marks commits upstream
-   absorbed.
-3. Build every changed attribute with `nixpkgs-review rev <branch> -b <base> --tests`.
-4. Push with `--force-with-lease=<branch>:<published tip>` after a backup branch of the published
-   tip is pushed.
-5. `nix flake update nixpkgs` here, then build and check.
-
-When the stack is empty, switch `nixpkgs.url` to `github:NixOS/nixpkgs/master`.
+`FORK.md` in sesameos/nixpkgs is the record of what the fork carries, why, and how it is maintained
+and published. Konductor adopts a published nightly with `nix flake update nixpkgs`, then builds and
+checks it; CI here is the first aarch64-darwin build of that revision.
 
 ## Commits
 
@@ -240,11 +232,22 @@ divergence before pushing. Before a rebase, reset, or force push, read both side
 `--format=fuller`, identify cherry-pick equivalents, and confirm nothing unique is lost. Regenerate
 lock files from resolved source; never copy one side of a conflict.
 
-### Keep dependencies current
+### Integrate; do not chase versions
 
-When a version gap, missing tool, or deprecation warning surfaces, update to current rather than
-working around the constraint. The delta between what upstream ships and what the flake runs is the
-work. Put every tool a maintenance task needs in the devshell; a task that fails for a missing tool
+Konductor is a small distribution: many projects that move independently, offered as one set that
+works together on three platforms and installs without compiling. Maintenance moves it to the next
+set that keeps that promise, which is rarely the newest version of every part.
+
+- Upstream's channel advances after its own tests and builds. Follow it by default. Every pin,
+  patch, override, or carried package that differs from it transfers that testing and building to
+  this repository, so each needs a reason that still holds. Remove the difference when it ends.
+- Being cached is part of being good. A third-party package that compiles in CI is a sign of a
+  difference to question, not a job that needs more time.
+- Noticing what moved and testing a candidate on every platform are machine work. Deciding what to
+  take, hold, carry, or drop is a maintainer's judgment, so nothing updates `main` unattended.
+- Move often and in small steps. Skipped steps accumulate failures that hide one another.
+
+Put every tool a maintenance task needs in the devshell; a task that fails for a missing tool
 exposes an incomplete devshell.
 
 ### Propagate one convention
@@ -265,20 +268,22 @@ workaround that outlives an available root-cause fix is a defect.
 
 Before every step:
 
-1. **Information completeness**: can something unread make the decision wrong? Read the file,
+1. **Reason to exist**: what problem does the thing being changed or repaired solve, and is it still
+   the right way to solve it? Remove it when it is not.
+2. **Information completeness**: can something unread make the decision wrong? Read the file,
    output, diff, or upstream API.
-2. **Mutation safety**: does this change shared state? Verify the full input state, read both sides
+3. **Mutation safety**: does this change shared state? Verify the full input state, read both sides
    of the divergence, and confirm nothing unique is lost.
-3. **Convention match**: does this introduce a second form for an existing operation? Match it, or
+4. **Convention match**: does this introduce a second form for an existing operation? Match it, or
    migrate every instance.
-4. **Toolchain completeness**: can the next maintainer finish with only what the repo provides? Add
+5. **Toolchain completeness**: can the next maintainer finish with only what the repo provides? Add
    what is missing.
-5. **Workaround currency**: does a carried workaround have a fixable root cause now? Fix it and
+6. **Workaround currency**: does a carried workaround have a fixable root cause now? Fix it and
    remove the workaround.
 
-After every maintenance action: versions are verified against upstream and current, deprecation
-warnings and evaluation traces are resolved, superseded workarounds are gone, and build and eval
-pass before push.
+After every maintenance action: each remaining difference from upstream has a reason that holds,
+deprecation warnings and evaluation traces are resolved, superseded workarounds are gone, and build
+and eval pass before push.
 
 ### Scope and acceptance criteria
 
